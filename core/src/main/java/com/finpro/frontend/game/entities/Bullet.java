@@ -1,0 +1,45 @@
+package com.finpro.frontend.game.entities;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector2;
+
+public class Bullet extends Entity {
+    private Vector2 velocity;
+    private float lifetime;
+    private float maxLifetime;
+    
+    public Bullet(float x, float y, Vector2 direction, float speed, float radius) {
+        super(x, y, radius, Color.YELLOW);
+        Vector2 normDir = direction.nor();
+        this.velocity = new Vector2(normDir.x * speed, normDir.y * speed);
+        this.lifetime = 0f;
+        this.maxLifetime = 5f; // Bullet disappears after 5 seconds
+    }
+    
+    @Override
+    public void update(float deltaTime) {
+        // Move bullet
+        position.add(velocity.x * deltaTime, velocity.y * deltaTime);
+        
+        // Update lifetime
+        lifetime += deltaTime;
+    }
+    
+    @Override
+    public void render(ShapeRenderer shapeRenderer) {
+        shapeRenderer.setColor(color);
+        // Draw filled circle by drawing multiple concentric circles
+        for (float r = 1; r <= radius; r += 0.5f) {
+            shapeRenderer.circle(position.x, position.y, r);
+        }
+    }
+    
+    public boolean isExpired() {
+        return lifetime >= maxLifetime;
+    }
+    
+    public Vector2 getVelocity() {
+        return velocity;
+    }
+}
