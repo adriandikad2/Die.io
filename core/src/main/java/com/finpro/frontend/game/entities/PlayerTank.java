@@ -40,6 +40,7 @@ public class PlayerTank extends Tank {
         this.healthUpgrade = 0;
         this.damageUpgrade = 0;
         this.bulletSpeedUpgrade = 0;
+        this.baseDamage = 25f; // default bullet damage
     }
     
     public void gainExperience(float exp) {
@@ -59,6 +60,13 @@ public class PlayerTank extends Tank {
         // Improve stats
         setMaxHealth(getMaxHealth() + 10);
         setCurrentHealth(getMaxHealth()); // Heal to full on level up
+        
+        // Apply a simple upgrade selection: alternate between damage and fire-rate upgrades
+        if (level % 2 == 0) {
+            upgradeFireRate();
+        } else {
+            upgradeDamage();
+        }
     }
     
     public void upgradeSpeed() {
@@ -71,6 +79,37 @@ public class PlayerTank extends Tank {
         // Update actual health based on upgrades
     }
     
+    public void upgradeDamage() {
+        damageUpgrade++;
+        // Increase bullet damage
+    }
+    
+    public void upgradeFireRate() {
+        bulletSpeedUpgrade++;
+        // Reduce cooldown for faster fire rate
+    }
+
+    @Override
+    public void shoot() {
+        // Use Player's fire rate multiplier when setting cooldown
+        if (getCurrentCooldown() <= 0) {
+            this.currentCooldown = super.getBarrelCooldown() * getFireRateMultiplier();
+        }
+    }
+    
+    public float getFireRateMultiplier() {
+        // Calculate fire rate multiplier based on upgrades (0 = base, each upgrade = 0.95x cooldown)
+        return (float) Math.pow(0.95f, bulletSpeedUpgrade);
+    }
+
+    // Base bullet damage and calculation
+    private float baseDamage;
+
+    public float getBulletDamage() {
+        // Each damage upgrade adds +10 damage
+        return baseDamage + (damageUpgrade * 10f);
+    }
+    
     // Getters
     public float getLevel() { return level; }
     public float getExperience() { return experience; }
@@ -78,8 +117,8 @@ public class PlayerTank extends Tank {
     
     // Additional getters/setters
     public void setCurrentHealth(float health) {
-        // This would require making health field accessible or adding a setter
-        // For now, we'll just keep it simple
+        // Use Tank implementation to actually update health
+        super.setCurrentHealth(health);
     }
     
     public float getMaxHealth() {

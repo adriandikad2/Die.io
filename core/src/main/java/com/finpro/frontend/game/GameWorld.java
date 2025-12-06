@@ -103,7 +103,7 @@ public class GameWorld {
                     Shape shape = (Shape) entity;
                     if (CollisionDetector.checkCollision(bullet, entity)) {
                         // Collision detected
-                        shape.takeDamage(25); // Bullet damage
+                        shape.takeDamage(bullet.getDamage()); // Bullet damage
                         
                         // Create explosion effect at collision point
                         createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 10f, com.badlogic.gdx.graphics.Color.YELLOW);
@@ -213,9 +213,12 @@ public class GameWorld {
     }
     
     public void shoot() {
-        player.shoot();
-        // Create bullet based on player's rotation
-        createBulletFromPlayer();
+        // Check if player's cooldown allows shooting
+        if (player.getCurrentCooldown() <= 0) {
+            player.shoot();
+            // Create bullet based on player's rotation
+            createBulletFromPlayer();
+        }
     }
     
     private void createBulletFromPlayer() {

@@ -8,13 +8,15 @@ public class Bullet extends Entity {
     private Vector2 velocity;
     private float lifetime;
     private float maxLifetime;
+    private float damage;
     
-    public Bullet(float x, float y, Vector2 direction, float speed, float radius) {
+    public Bullet(float x, float y, Vector2 direction, float speed, float radius, float damage) {
         super(x, y, radius, Color.YELLOW);
         Vector2 normDir = direction.nor();
         this.velocity = new Vector2(normDir.x * speed, normDir.y * speed);
         this.lifetime = 0f;
         this.maxLifetime = 5f; // Bullet disappears after 5 seconds
+        this.damage = damage;
     }
     
     @Override
@@ -41,5 +43,9 @@ public class Bullet extends Entity {
     
     public Vector2 getVelocity() {
         return velocity;
+    }
+
+    public float getDamage() {
+        return damage;
     }
 }

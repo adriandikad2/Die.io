@@ -22,11 +22,11 @@ public class BulletPool {
         
         // Pre-populate the pool with objects
         for (int i = 0; i < initialSize; i++) {
-            availableBullets.add(new Bullet(0, 0, new Vector2(1, 0), 300f, 3f));
+            availableBullets.add(new Bullet(0, 0, new Vector2(1, 0), 300f, 3f, 25f));
         }
     }
     
-    public Bullet acquire(float x, float y, Vector2 direction, float speed, float radius) {
+    public Bullet acquire(float x, float y, Vector2 direction, float speed, float radius, float damage) {
         Bullet bullet;
         
         if (!availableBullets.isEmpty()) {
@@ -34,18 +34,15 @@ public class BulletPool {
             bullet = availableBullets.remove(availableBullets.size() - 1);
         } else if (activeBullets.size() < maxPoolSize) {
             // Create a new bullet if pool size allows
-            bullet = new Bullet(0, 0, new Vector2(1, 0), 300f, 3f);
+            bullet = new Bullet(0, 0, new Vector2(1, 0), 300f, 3f, 25f);
         } else {
             // Pool is full, return null or reuse oldest active bullet
             // For this implementation, we'll return null if pool is full
             return null;
         }
         
-        // Initialize the bullet with the required parameters
-        bullet.setPosition(x, y);
-        // Note: Since we can't directly set velocity in Bullet, we'll need to update this approach
-        // For now, we'll create a new bullet instead of reusing
-        bullet = new Bullet(x, y, direction, speed, radius);
+    // Initialize the bullet with the required parameters
+    bullet = new Bullet(x, y, direction, speed, radius, damage);
         
         activeBullets.add(bullet);
         return bullet;

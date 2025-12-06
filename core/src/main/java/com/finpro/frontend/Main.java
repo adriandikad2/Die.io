@@ -19,7 +19,7 @@ public class Main extends ApplicationAdapter {
     private GameFacade gameFacade;
     private OrthographicCamera camera;
     private UI ui;
-    private boolean mousePressed;
+    private Vector2 lastMousePos;
     
     @Override
     public void create() {
@@ -42,7 +42,7 @@ public class Main extends ApplicationAdapter {
         float viewportHeight = 600f; // Fixed height
         camera.setToOrtho(false, viewportWidth, viewportHeight);
         
-        mousePressed = false;
+        lastMousePos = new Vector2(0, 0);
     }
     
     @Override
@@ -85,20 +85,15 @@ public class Main extends ApplicationAdapter {
     }
     
     private void handleInput() {
-        // Handle mouse input for movement and shooting
-        if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
-            if (!mousePressed) {
-                // Mouse was just pressed - shoot
-                gameFacade.shoot();
-                mousePressed = true;
-            }
-        } else {
-            mousePressed = false;
-        }
-        
         // Get mouse position in world coordinates
         Vector3 mousePos = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
         camera.unproject(mousePos);
+        
+        // Handle continuous shooting while mouse button is held (like Diep.io)
+        if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+            // Continuously shoot while mouse is held down
+            gameFacade.shoot();
+        }
         
         // Handle movement with WASD or arrow keys
         Vector2 movement = new Vector2(0, 0);
@@ -121,7 +116,6 @@ public class Main extends ApplicationAdapter {
         }
         
         // Apply movement to player
-        // Apply smoother movement to player
         gameFacade.getGameWorld().getPlayer().move(movement, Gdx.graphics.getDeltaTime());
         
         // Handle rotation (tank rotates to follow mouse)

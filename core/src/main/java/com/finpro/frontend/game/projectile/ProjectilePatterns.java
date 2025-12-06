@@ -24,12 +24,9 @@ public class ProjectilePatterns {
      */
     public static List<Bullet> createSingleBullet(PlayerTank shooter, Vector2 direction, float speed, float radius) {
         List<Bullet> bullets = new ArrayList<>();
-        Vector2 pos = shooter.getPosition();
-        float offset = 30f; // Offset from center of tank
-        float bulletX = pos.x + direction.x * offset;
-        float bulletY = pos.y + direction.y * offset;
+        Vector2 pos = shooter.getBarrelEndPosition(); // Get position from barrel end
         
-        bullets.add(new Bullet(bulletX, bulletY, direction, speed, radius));
+        bullets.add(new Bullet(pos.x, pos.y, direction, speed, radius, shooter.getBulletDamage()));
         return bullets;
     }
     
@@ -38,8 +35,7 @@ public class ProjectilePatterns {
      */
     public static List<Bullet> createSpreadPattern(PlayerTank shooter, Vector2 direction, float speed, float radius, int numBullets) {
         List<Bullet> bullets = new ArrayList<>();
-        Vector2 pos = shooter.getPosition();
-        float offset = 30f;
+        Vector2 pos = shooter.getBarrelEndPosition(); // Get position from barrel end
         
         float spreadAngle = (float) Math.toRadians(30); // 30 degree spread
         float angleStep = spreadAngle / (numBullets - 1);
@@ -51,10 +47,7 @@ public class ProjectilePatterns {
                 (float)(direction.x * Math.sin(angleOffset) + direction.y * Math.cos(angleOffset))
             ).nor();
             
-            float bulletX = pos.x + bulletDir.x * offset;
-            float bulletY = pos.y + bulletDir.y * offset;
-            
-            bullets.add(new Bullet(bulletX, bulletY, bulletDir, speed, radius));
+            bullets.add(new Bullet(pos.x, pos.y, bulletDir, speed, radius, shooter.getBulletDamage()));
         }
         
         return bullets;
@@ -65,8 +58,7 @@ public class ProjectilePatterns {
      */
     public static List<Bullet> createRingPattern(PlayerTank shooter, float speed, float radius, int numBullets) {
         List<Bullet> bullets = new ArrayList<>();
-        Vector2 pos = shooter.getPosition();
-        float offset = 30f;
+        Vector2 pos = shooter.getBarrelEndPosition(); // Get position from barrel end
         
         float angleStep = (float) (2 * Math.PI / numBullets);
         
@@ -74,10 +66,7 @@ public class ProjectilePatterns {
             float angle = i * angleStep;
             Vector2 direction = new Vector2((float)Math.cos(angle), (float)Math.sin(angle));
             
-            float bulletX = pos.x + direction.x * offset;
-            float bulletY = pos.y + direction.y * offset;
-            
-            bullets.add(new Bullet(bulletX, bulletY, direction, speed, radius));
+            bullets.add(new Bullet(pos.x, pos.y, direction, speed, radius, shooter.getBulletDamage()));
         }
         
         return bullets;
@@ -88,16 +77,11 @@ public class ProjectilePatterns {
      */
     public static List<Bullet> createBurstPattern(PlayerTank shooter, Vector2 direction, float speed, float radius, int numBullets) {
         List<Bullet> bullets = new ArrayList<>();
-        Vector2 pos = shooter.getPosition();
-        float offset = 30f;
+        Vector2 pos = shooter.getBarrelEndPosition(); // Get position from barrel end
         
         for (int i = 0; i < numBullets; i++) {
-            // Slightly different positions for visual effect
-            float bulletX = pos.x + direction.x * offset;
-            float bulletY = pos.y + direction.y * offset;
-            
-            // Same direction but different timing effect would be handled by the game system
-            bullets.add(new Bullet(bulletX, bulletY, direction, speed, radius));
+            // All bullets from the same barrel end position
+            bullets.add(new Bullet(pos.x, pos.y, direction, speed, radius, shooter.getBulletDamage()));
         }
         
         return bullets;
@@ -108,15 +92,10 @@ public class ProjectilePatterns {
      */
     public static List<Bullet> createTrapPattern(PlayerTank shooter, Vector2 direction, float speed, float radius) {
         List<Bullet> bullets = new ArrayList<>();
-        Vector2 pos = shooter.getPosition();
-        float offset = 30f;
-        
-        // Calculate where to place the trap
-        float bulletX = pos.x + direction.x * offset * 2; // Place further away
-        float bulletY = pos.y + direction.y * offset * 2;
+        Vector2 pos = shooter.getBarrelEndPosition(); // Get position from barrel end
         
         // Create a bullet with special properties (slower speed, longer lifetime)
-        Bullet trap = new Bullet(bulletX, bulletY, new Vector2(0, 0), 50f, radius * 1.5f); // Slow-moving, larger
+    Bullet trap = new Bullet(pos.x, pos.y, new Vector2(0, 0), 50f, radius * 1.5f, shooter.getBulletDamage()); // Slow-moving, larger
         
         bullets.add(trap);
         return bullets;

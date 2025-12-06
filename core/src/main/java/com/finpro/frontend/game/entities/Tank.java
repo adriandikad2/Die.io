@@ -12,7 +12,7 @@ public class Tank extends Entity {
     private float maxHealth;
     private List<Barrel> barrels;
     private float barrelCooldown;
-    private float currentCooldown;
+    protected float currentCooldown;
     private Vector2 targetPosition;
     
     public Tank(float x, float y, float radius, Color color) {
@@ -21,7 +21,7 @@ public class Tank extends Entity {
         this.maxHealth = 100f;
         this.health = maxHealth;
         this.barrels = new ArrayList<>();
-        this.barrelCooldown = 0.2f; // Time between shots
+        this.barrelCooldown = 0.3f; // Fire rate: 1 bullet per 0.3 seconds (around 3.3 bullets per second)
         this.currentCooldown = 0f;
         this.targetPosition = new Vector2(x, y);
     }
@@ -54,22 +54,21 @@ public class Tank extends Entity {
     
     public void shoot() {
         if (currentCooldown <= 0) {
-            for (Barrel barrel : barrels) {
-                // Calculate bullet spawn position based on tank position, rotation and barrel offset
-                float barrelX = position.x + (float)(barrel.offsetX * Math.cos(Math.toRadians(this.rotation)) - 
-                            barrel.offsetY * Math.sin(Math.toRadians(this.rotation)));
-                float barrelY = position.y + (float)(barrel.offsetX * Math.sin(Math.toRadians(this.rotation)) + 
-                            barrel.offsetY * Math.cos(Math.toRadians(this.rotation)));
-                
-                // Calculate bullet direction based on tank rotation and barrel rotation
-                float bulletDirX = (float)(Math.cos(Math.toRadians(this.rotation + barrel.rotation)));
-                float bulletDirY = (float)(Math.sin(Math.toRadians(this.rotation + barrel.rotation)));
-                
-                // Create bullet (this would need to be handled by the game manager in practice)
-                // For now, we'll just reset the cooldown
-            }
+            // Reset cooldown to control fire rate
             currentCooldown = barrelCooldown;
         }
+    }
+    
+    public void setBarrelCooldown(float cooldown) {
+        this.barrelCooldown = cooldown;
+    }
+    
+    public float getBarrelCooldown() {
+        return barrelCooldown;
+    }
+    
+    public float getCurrentCooldown() {
+        return currentCooldown;
     }
     
     @Override
@@ -89,7 +88,7 @@ public class Tank extends Entity {
         }
         
         // Draw barrels
-        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.setColor(Color.GRAY);
         for (Barrel barrel : barrels) {
             // Calculate barrel position based on tank rotation
             float barrelX = position.x + (float)(barrel.offsetX * Math.cos(Math.toRadians(this.rotation)) - 
@@ -101,12 +100,35 @@ public class Tank extends Entity {
             float endX = barrelX + barrel.length * (float)Math.cos(Math.toRadians(this.rotation + barrel.rotation));
             float endY = barrelY + barrel.length * (float)Math.sin(Math.toRadians(this.rotation + barrel.rotation));
             
-            shapeRenderer.line(barrelX, barrelY, endX, endY);
+            // Draw barrel as a thick rectangle for better visual
+            drawBarrelRect(shapeRenderer, barrelX, barrelY, endX, endY, barrel.width);
+        }
+    }
+    
+    private void drawBarrelRect(ShapeRenderer shapeRenderer, float startX, float startY, float endX, float endY, float thickness) {
+        // Calculate the direction of the barrel
+        float dirX = endX - startX;
+        float dirY = endY - startY;
+        float length = (float) Math.sqrt(dirX * dirX + dirY * dirY);
+        
+        if (length == 0) return;
+        
+        // Normalize direction
+        dirX /= length;
+        dirY /= length;
+        
+        // Draw barrel as multiple circles along its length for smooth appearance
+        for (float t = 0; t <= length; t += 1) {
+            float x = startX + dirX * t;
+            float y = startY + dirY * t;
+            
+            // Draw circles to create a thick barrel effect
+            shapeRenderer.circle(x, y, thickness / 2);
         }
     }
     
     // Inner class for barrels
-    private static class Barrel {
+    public static class Barrel {
         float offsetX, offsetY;  // Position relative to tank center
         float rotation;          // Rotation relative to tank
         float length, width;
@@ -118,6 +140,29 @@ public class Tank extends Entity {
             this.length = length;
             this.width = width;
         }
+    }
+    
+    // Method to get barrel end position for shooting
+    public Vector2 getBarrelEndPosition() {
+        if (barrels.isEmpty()) {
+            // If no barrel, shoot from center
+            return position.cpy();
+        }
+        
+        // Get the first barrel
+        Barrel barrel = barrels.get(0);
+        
+        // Calculate barrel start position based on tank rotation
+        float barrelX = position.x + (float)(barrel.offsetX * Math.cos(Math.toRadians(this.rotation)) - 
+                    barrel.offsetY * Math.sin(Math.toRadians(this.rotation)));
+        float barrelY = position.y + (float)(barrel.offsetX * Math.sin(Math.toRadians(this.rotation)) + 
+                    barrel.offsetY * Math.cos(Math.toRadians(this.rotation)));
+        
+        // Calculate barrel end point
+        float endX = barrelX + barrel.length * (float)Math.cos(Math.toRadians(this.rotation + barrel.rotation));
+        float endY = barrelY + barrel.length * (float)Math.sin(Math.toRadians(this.rotation + barrel.rotation));
+        
+        return new Vector2(endX, endY);
     }
     
     // Getters and setters
