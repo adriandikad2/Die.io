@@ -13,11 +13,16 @@ import com.badlogic.gdx.math.Vector3;
 import com.finpro.frontend.game.GameWorld;
 import com.finpro.frontend.game.UI;
 import com.finpro.frontend.game.facade.GameFacade;
+import com.finpro.frontend.game.states.GameState;
+import com.finpro.frontend.game.states.GameStateType;
+import com.finpro.frontend.game.states.GameState;
+import com.finpro.frontend.game.states.GameOverState;
+import com.finpro.frontend.game.states.PausedState;
 
 public class Main extends ApplicationAdapter {
     private ShapeRenderer shapeRenderer;
-    private SpriteBatch spriteBatch;  // ← ADD THIS
-    private BitmapFont font;  // ← ADD THIS
+    private SpriteBatch spriteBatch;
+    private BitmapFont font;
     private GameFacade gameFacade;
     private OrthographicCamera camera;
     private UI ui;
@@ -26,22 +31,22 @@ public class Main extends ApplicationAdapter {
     @Override
     public void create() {
         shapeRenderer = new ShapeRenderer();
-        spriteBatch = new SpriteBatch();  // ← ADD THIS
-        font = new BitmapFont();  // ← ADD THIS
-        font.getData().setScale(2f);  // ← Make font bigger
+        spriteBatch = new SpriteBatch();
+        font = new BitmapFont();
+        font.getData().setScale(2f);
 
         // Initialize the game facade
         gameFacade = new GameFacade();
         gameFacade.initializeGame(2000f, 2000f);
 
         // Pass font to GameWorld
-        gameFacade.getGameWorld().setFont(font);  // ← ADD THIS
-        gameFacade.getGameWorld().setSpriteBatch(spriteBatch);  // ← ADD THIS
+        gameFacade.getGameWorld().setFont(font);
+        gameFacade.getGameWorld().setSpriteBatch(spriteBatch);
 
         // Create UI using the facade
         ui = new UI(gameFacade.getGameWorld().getPlayer());
 
-        // For demo purposes, start as a server
+        // Demo h3h3
         gameFacade.startServer();
 
         // Set up camera
@@ -62,6 +67,11 @@ public class Main extends ApplicationAdapter {
         float deltaTime = Gdx.graphics.getDeltaTime();
         gameFacade.update(deltaTime);
 
+        // Update UI reference if player changed (after reset)
+        if (ui == null || ui.getPlayer() != gameFacade.getGameWorld().getPlayer()) {
+            ui = new UI(gameFacade.getGameWorld().getPlayer());
+        }
+
         // Update camera to follow player
         updateCamera();
 
@@ -76,10 +86,10 @@ public class Main extends ApplicationAdapter {
         gameFacade.render(shapeRenderer);
         shapeRenderer.end();
 
-        // Render text (for Game Over state)  ← ADD THIS
+        // Render text (for Game Over state)
         spriteBatch.setProjectionMatrix(camera.combined);
         spriteBatch.begin();
-        gameFacade.getGameWorld().renderText();  // ← ADD THIS
+        gameFacade.getGameWorld().renderText();
         spriteBatch.end();
 
         // Render UI
@@ -93,19 +103,25 @@ public class Main extends ApplicationAdapter {
         updateCamera();
     }
 
-    // ... rest of the code (handleInput, updateCamera, resize, renderGridBackground) stays the same ...
-
     @Override
     public void dispose() {
         if (gameFacade != null) {
             gameFacade.cleanup();
         }
         shapeRenderer.dispose();
-        spriteBatch.dispose();  // ← ADD THIS
-        font.dispose();  // ← ADD THIS
+        spriteBatch.dispose();
+        font.dispose();
     }
 
     private void handleInput() {
+        // CHECK IF GAME IS OVER OR PAUSED - BLOCK INPUT
+        GameState currentState = gameFacade.getGameWorld().getGameStateController().getCurrentState();
+
+        if (currentState instanceof GameOverState || currentState instanceof PausedState) {
+            // Don't process movement/shooting input during Game Over or Paused
+            return;
+        }
+
         // Handle mouse input for movement and shooting
         if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
             if (! mousePressed) {

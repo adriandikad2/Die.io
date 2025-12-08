@@ -1,5 +1,7 @@
 package com.finpro.frontend.game.states;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -19,8 +21,16 @@ public class PlayingState implements GameState {
 
     @Override
     public void update(float deltaTime) {
+        // Check for PAUSE input
+        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
+            gameWorld.getGameStateController().changeState(GameStateType.PAUSED);
+            return;  // Don't update game logic if pausing
+        }
+
+        // Update game logic
         gameWorld.updateGameLogic(deltaTime);
 
+        // Check if player is dead
         if (gameWorld.getPlayer().getHealth() <= 0) {
             gameWorld.getGameStateController().changeState(GameStateType.GAME_OVER);
         }

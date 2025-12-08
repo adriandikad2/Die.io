@@ -14,7 +14,7 @@ public class GameOverState implements GameState {
     private float timeInState;
     private float finalScore;
     private int finalLevel;
-    private GlyphLayout layout;  // For centering text
+    private GlyphLayout layout;  // Center Text
 
     public GameOverState(GameWorld gameWorld) {
         this.gameWorld = gameWorld;

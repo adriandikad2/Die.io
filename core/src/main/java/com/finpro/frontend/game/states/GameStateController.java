@@ -49,7 +49,6 @@ public class GameStateController {
         }
     }
 
-    // NEW METHOD
     public void renderText(SpriteBatch batch, BitmapFont font) {
         if (currentState != null) {
             currentState.renderText(batch, font);

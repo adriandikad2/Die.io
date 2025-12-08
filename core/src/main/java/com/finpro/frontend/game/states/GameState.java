@@ -8,6 +8,6 @@ public interface GameState {
     void enter();
     void update(float deltaTime);
     void render(ShapeRenderer shapeRenderer);
-    void renderText(SpriteBatch batch, BitmapFont font);  // ← ADD THIS
+    void renderText(SpriteBatch batch, BitmapFont font);
     void exit();
 }
