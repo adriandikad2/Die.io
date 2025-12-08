@@ -7,7 +7,7 @@ public class PlayingState implements GameState {
     private GameWorld gameWorld;
 
     public PlayingState(GameWorld gameWorld) {
-        this. gameWorld = gameWorld;
+        this.gameWorld = gameWorld;
     }
 
     @Override
@@ -27,7 +27,7 @@ public class PlayingState implements GameState {
 
     @Override
     public void render(ShapeRenderer shapeRenderer) {
-        gameWorld. renderGameWorld(shapeRenderer);
+        gameWorld.renderGameWorld(shapeRenderer);
     }
 
     @Override

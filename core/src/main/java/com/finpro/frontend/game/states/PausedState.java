@@ -32,14 +32,14 @@ public class PausedState implements GameState {
         gameWorld.renderGameWorld(shapeRenderer);
 
         // Draw semi-transparent overlay
-        shapeRenderer.begin(ShapeRenderer.ShapeType. Filled);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(0, 0, 0, 0.5f);
         shapeRenderer.rect(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
         // Draw "PAUSED" text
         float centerX = Gdx.graphics.getWidth() / 2;
         float centerY = Gdx.graphics.getHeight() / 2;
-        shapeRenderer.setColor(Color. WHITE);
+        shapeRenderer.setColor(Color.WHITE);
         shapeRenderer.rect(centerX - 100, centerY - 30, 200, 60);
 
         shapeRenderer.end();

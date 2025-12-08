@@ -36,7 +36,7 @@ public class GameOverState implements GameState {
         }
 
         // Press ESC to quit
-        if (Gdx.input.isKeyJustPressed(Input.Keys. ESCAPE)) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             Gdx.app.exit();
         }
     }
@@ -49,9 +49,9 @@ public class GameOverState implements GameState {
         // Draw semi-transparent overlay
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(0, 0, 0, 0.7f);
-        shapeRenderer. rect(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        shapeRenderer.rect(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
-        float centerX = Gdx.graphics. getWidth() / 2;
+        float centerX = Gdx.graphics.getWidth() / 2;
         float centerY = Gdx.graphics.getHeight() / 2;
 
         // Game Over title

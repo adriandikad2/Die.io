@@ -1,10 +1,10 @@
-package com.finpro.frontend. game;
+package com.finpro.frontend.game;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math. Vector2;
+import com.badlogic.gdx.math.Vector2;
 import com.finpro.frontend.game.entities.*;
-import com.finpro. frontend.game.entities.Bullet;
+import com.finpro.frontend.game.entities.Bullet;
 import com.finpro.frontend.game.physics.CollisionDetector;
 import com.finpro.frontend.game.states.GameStateController;
 import com.finpro.frontend.game.states.GameStateType;
@@ -33,7 +33,7 @@ public class GameWorld {
 
         // Create player tank
         this.player = new PlayerTank(worldWidth / 2, worldHeight / 2);
-        this. entities.add(player);
+        this.entities.add(player);
 
         // Create some initial shapes
         createInitialShapes();
@@ -51,7 +51,7 @@ public class GameWorld {
 
             float playerX = worldWidth / 2;
             float playerY = worldHeight / 2;
-            float distanceToPlayer = (float) Math.sqrt(Math. pow(x - playerX, 2) + Math.pow(y - playerY, 2));
+            float distanceToPlayer = (float) Math.sqrt(Math.pow(x - playerX, 2) + Math.pow(y - playerY, 2));
 
             if (distanceToPlayer > 300) {
                 float radius = 20 + random.nextFloat() * 30;
@@ -80,7 +80,7 @@ public class GameWorld {
     public void updateGameLogic(float deltaTime) {
         // This method is called by PlayingState
         for (Entity entity : entities) {
-            entity. update(deltaTime);
+            entity.update(deltaTime);
         }
 
         // Update bullets
@@ -88,10 +88,10 @@ public class GameWorld {
             Bullet bullet = bullets.get(i);
             bullet.update(deltaTime);
 
-            if (bullet. isExpired() ||
+            if (bullet.isExpired() ||
                 bullet.getPosition().x < 0 || bullet.getPosition().x > worldWidth ||
-                bullet. getPosition().y < 0 || bullet.getPosition().y > worldHeight) {
-                bullets. remove(i);
+                bullet.getPosition().y < 0 || bullet.getPosition().y > worldHeight) {
+                bullets.remove(i);
                 continue;
             }
 
@@ -105,11 +105,11 @@ public class GameWorld {
                     if (CollisionDetector.checkCollision(bullet, entity)) {
                         shape.takeDamage(25);
 
-                        createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 10f, Color. YELLOW);
+                        createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 10f, Color.YELLOW);
                         bullets.remove(i);
 
-                        if (shape. isDestroyed()) {
-                            createExplosionEffect(shape.getPosition().x, shape. getPosition().y, shape.getRadius(), shape.getColor());
+                        if (shape.isDestroyed()) {
+                            createExplosionEffect(shape.getPosition().x, shape.getPosition().y, shape.getRadius(), shape.getColor());
                             entities.remove(j);
                             float points = calculateShapePoints(shape);
                             player.gainExperience(points);
@@ -136,13 +136,13 @@ public class GameWorld {
                     player.setCurrentHealth(player.getHealth() - 5 * shape.getRadius() / 10);
 
                     createExplosionEffect(
-                        (player.getPosition().x + shape. getPosition().x) / 2,
+                        (player.getPosition().x + shape.getPosition().x) / 2,
                         (player.getPosition().y + shape.getPosition().y) / 2,
                         5f,
                         Color.RED
                     );
 
-                    Vector2 pushDir = new Vector2(player.getPosition()). sub(shape.getPosition()). nor();
+                    Vector2 pushDir = new Vector2(player.getPosition()).sub(shape.getPosition()).nor();
                     player.setPosition(
                         player.getPosition().x + pushDir.x * 5,
                         player.getPosition().y + pushDir.y * 5
@@ -174,7 +174,7 @@ public class GameWorld {
 
     public void renderGameWorld(ShapeRenderer shapeRenderer) {
         // This method is called by states to render the actual game world
-        shapeRenderer. begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
         for (Entity entity : entities) {
             entity.render(shapeRenderer);
@@ -197,7 +197,7 @@ public class GameWorld {
         visualEffects.clear();
 
         this.player = new PlayerTank(worldWidth / 2, worldHeight / 2);
-        this. entities.add(player);
+        this.entities.add(player);
 
         createInitialShapes();
     }
@@ -207,7 +207,7 @@ public class GameWorld {
         Vector2 mousePos = new Vector2(mouseX, mouseY);
         Vector2 playerPos = player.getPosition();
 
-        float angle = (float) Math. toDegrees(Math. atan2(mousePos.y - playerPos.y, mousePos. x - playerPos.x));
+        float angle = (float) Math.toDegrees(Math.atan2(mousePos.y - playerPos.y, mousePos.x - playerPos.x));
         player.rotate(angle);
     }
 
@@ -228,7 +228,7 @@ public class GameWorld {
                     player, direction, 300f, 3f);
                 break;
             case FLANK_GUARD:
-                newBullets = com. finpro.frontend.game. projectile.ProjectilePatterns. createSpreadPattern(
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSpreadPattern(
                     player, direction, 300f, 3f, 3);
                 break;
             case TRAPPER:
@@ -236,7 +236,7 @@ public class GameWorld {
                     player, direction, 100f, 5f);
                 break;
             case SMASHER:
-                newBullets = com.finpro. frontend.game.projectile.ProjectilePatterns.createSingleBullet(
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
                     player, direction, 250f, 5f);
                 break;
             case ASSASSIN:
@@ -248,7 +248,7 @@ public class GameWorld {
                     player, direction, 300f, 3f, 5);
                 break;
             default:
-                newBullets = com. finpro.frontend.game. projectile.ProjectilePatterns. createSingleBullet(
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
                     player, direction, 300f, 3f);
                 break;
         }
