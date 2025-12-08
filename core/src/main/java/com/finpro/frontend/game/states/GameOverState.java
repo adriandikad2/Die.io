@@ -3,6 +3,9 @@ package com.finpro.frontend.game.states;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.finpro.frontend.game.GameWorld;
 
@@ -11,16 +14,26 @@ public class GameOverState implements GameState {
     private float timeInState;
     private float finalScore;
     private int finalLevel;
+    private GlyphLayout layout;  // For centering text
 
     public GameOverState(GameWorld gameWorld) {
         this.gameWorld = gameWorld;
+        this.layout = new GlyphLayout();
     }
 
     @Override
     public void enter() {
-        System.out.println("Entering Game Over State");
-        timeInState = 0;
+        System.out.println("=================================");
+        System.out.println("        GAME OVER!");
+        System.out.println("=================================");
+        System.out.println("Final Score: " + gameWorld.getPlayer().getExperience());
+        System.out.println("Final Level: " + (int)gameWorld.getPlayer().getLevel());
+        System.out.println("=================================");
+        System.out.println("Press R to Restart");
+        System.out.println("Press ESC to Quit");
+        System.out.println("=================================");
 
+        timeInState = 0;
         finalScore = gameWorld.getPlayer().getExperience();
         finalLevel = (int) gameWorld.getPlayer().getLevel();
     }
@@ -29,44 +42,84 @@ public class GameOverState implements GameState {
     public void update(float deltaTime) {
         timeInState += deltaTime;
 
-        // Press R to restart
         if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
+            System.out.println("Restarting game...");
             gameWorld.reset();
-            gameWorld.getGameStateController().changeState(GameStateType.PLAYING);  // ← RENAME
+            gameWorld.getGameStateController().changeState(GameStateType.PLAYING);
         }
 
-        // Press ESC to quit
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            System.out.println("Quitting game...");
             Gdx.app.exit();
         }
     }
 
     @Override
     public void render(ShapeRenderer shapeRenderer) {
-        // Render the game world in the background (frozen)
+        // Render frozen game world
         gameWorld.renderGameWorld(shapeRenderer);
 
-        // Draw semi-transparent overlay
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(0, 0, 0, 0.7f);
-        shapeRenderer.rect(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        float centerX = gameWorld.getPlayer().getPosition().x;
+        float centerY = gameWorld.getPlayer().getPosition().y;
 
-        float centerX = Gdx.graphics.getWidth() / 2;
-        float centerY = Gdx.graphics.getHeight() / 2;
+        // Semi-transparent overlay
+        shapeRenderer.setColor(0, 0, 0, 0.8f);
+        shapeRenderer.rect(centerX - 400, centerY - 300, 800, 600);
 
-        // Game Over title
-        shapeRenderer.setColor(Color.RED);
-        shapeRenderer.rect(centerX - 150, centerY + 70, 300, 60);
+        // Title panel (RED)
+        shapeRenderer.setColor(0.8f, 0.1f, 0.1f, 1f);
+        shapeRenderer.rect(centerX - 200, centerY + 100, 400, 80);
 
-        // Stats
-        shapeRenderer.setColor(Color.WHITE);
-        shapeRenderer.rect(centerX - 125, centerY - 40, 250, 80);
+        // Stats panel (DARK GRAY)
+        shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 1f);
+        shapeRenderer.rect(centerX - 200, centerY - 20, 400, 100);
+
+        // Instructions panel (YELLOW)
+        shapeRenderer.setColor(0.9f, 0.8f, 0.1f, 1f);
+        shapeRenderer.rect(centerX - 200, centerY - 150, 400, 100);
+    }
+
+    @Override
+    public void renderText(SpriteBatch batch, BitmapFont font) {
+        float centerX = gameWorld.getPlayer().getPosition().x;
+        float centerY = gameWorld.getPlayer().getPosition().y;
+
+        // "GAME OVER" title
+        font.setColor(Color.WHITE);
+        font.getData().setScale(3f);  // Big font
+        String gameOverText = "GAME OVER";
+        layout.setText(font, gameOverText);
+        font.draw(batch, gameOverText, centerX - layout.width / 2, centerY + 150);
+
+        // Score and Level
+        font.getData().setScale(1.5f);  // Medium font
+        font.setColor(Color.GREEN);
+        String scoreText = "Score: " + (int)finalScore;
+        layout.setText(font, scoreText);
+        font.draw(batch, scoreText, centerX - 180, centerY + 50);
+
+        font.setColor(Color.CYAN);
+        String levelText = "Level: " + finalLevel;
+        layout.setText(font, levelText);
+        font.draw(batch, levelText, centerX + 20, centerY + 50);
 
         // Instructions
-        shapeRenderer.setColor(Color.YELLOW);
-        shapeRenderer.rect(centerX - 100, centerY - 130, 200, 40);
+        font.getData().setScale(1.2f);  // Small font
+        font.setColor(Color.YELLOW);
+        String restartText = "Press R to Restart";
+        layout.setText(font, restartText);
+        font.draw(batch, restartText, centerX - layout.width / 2, centerY - 70);
 
-        shapeRenderer.end();
+        font.setColor(Color.RED);
+        String quitText = "Press ESC to Quit";
+        layout.setText(font, quitText);
+        font.draw(batch, quitText, centerX - layout.width / 2, centerY - 110);
+
+        // Blinking "Press R" effect
+        if (((int)(timeInState * 2) % 2) == 0) {
+            font.setColor(Color.WHITE);
+            font.draw(batch, restartText, centerX - layout.width / 2, centerY - 70);
+        }
     }
 
     @Override

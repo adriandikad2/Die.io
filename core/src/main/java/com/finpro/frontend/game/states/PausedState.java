@@ -3,14 +3,19 @@ package com.finpro.frontend.game.states;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.finpro.frontend.game.GameWorld;
 
 public class PausedState implements GameState {
     private GameWorld gameWorld;
+    private GlyphLayout layout;
 
     public PausedState(GameWorld gameWorld) {
         this.gameWorld = gameWorld;
+        this.layout = new GlyphLayout();
     }
 
     @Override
@@ -20,7 +25,6 @@ public class PausedState implements GameState {
 
     @Override
     public void update(float deltaTime) {
-        // Press P to unpause
         if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
             gameWorld.getGameStateController().changeState(GameStateType.PLAYING);
         }
@@ -28,21 +32,34 @@ public class PausedState implements GameState {
 
     @Override
     public void render(ShapeRenderer shapeRenderer) {
-        // Render the game world (frozen)
         gameWorld.renderGameWorld(shapeRenderer);
 
-        // Draw semi-transparent overlay
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(0, 0, 0, 0.5f);
-        shapeRenderer.rect(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        float centerX = gameWorld.getPlayer().getPosition().x;
+        float centerY = gameWorld.getPlayer().getPosition().y;
 
-        // Draw "PAUSED" text
-        float centerX = Gdx.graphics.getWidth() / 2;
-        float centerY = Gdx.graphics.getHeight() / 2;
+        shapeRenderer.setColor(0, 0, 0, 0.5f);
+        shapeRenderer.rect(centerX - 400, centerY - 300, 800, 600);
+
         shapeRenderer.setColor(Color.WHITE);
         shapeRenderer.rect(centerX - 100, centerY - 30, 200, 60);
+    }
 
-        shapeRenderer.end();
+    @Override
+    public void renderText(SpriteBatch batch, BitmapFont font) {
+        float centerX = gameWorld.getPlayer().getPosition().x;
+        float centerY = gameWorld.getPlayer().getPosition().y;
+
+        font.setColor(Color.BLACK);
+        font.getData().setScale(2.5f);
+        String pausedText = "PAUSED";
+        layout.setText(font, pausedText);
+        font.draw(batch, pausedText, centerX - layout.width / 2, centerY + 15);
+
+        font.getData().setScale(1.2f);
+        font.setColor(Color.WHITE);
+        String resumeText = "Press P to Resume";
+        layout.setText(font, resumeText);
+        font.draw(batch, resumeText, centerX - layout.width / 2, centerY - 80);
     }
 
     @Override

@@ -1,10 +1,11 @@
 package com.finpro.frontend.game;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 import com.finpro.frontend.game.entities.*;
-import com.finpro.frontend.game.entities.Bullet;
 import com.finpro.frontend.game.physics.CollisionDetector;
 import com.finpro.frontend.game.states.GameStateController;
 import com.finpro.frontend.game.states.GameStateType;
@@ -23,6 +24,10 @@ public class GameWorld {
     private Random random;
     private GameStateController gameStateController;
 
+    // Text rendering support
+    private BitmapFont font;  // ← ADD THIS
+    private SpriteBatch spriteBatch;  // ← ADD THIS
+
     public GameWorld(float worldWidth, float worldHeight) {
         this.worldWidth = worldWidth;
         this.worldHeight = worldHeight;
@@ -31,254 +36,36 @@ public class GameWorld {
         this.visualEffects = new ArrayList<>();
         this.random = new Random();
 
-        // Create player tank
         this.player = new PlayerTank(worldWidth / 2, worldHeight / 2);
         this.entities.add(player);
 
-        // Create some initial shapes
         createInitialShapes();
 
-        // Initialize state controller
         this.gameStateController = new GameStateController(this);
     }
 
-    private void createInitialShapes() {
-        int numShapes = 50;
-
-        for (int i = 0; i < numShapes; i++) {
-            float x = random.nextFloat() * worldWidth;
-            float y = random.nextFloat() * worldHeight;
-
-            float playerX = worldWidth / 2;
-            float playerY = worldHeight / 2;
-            float distanceToPlayer = (float) Math.sqrt(Math.pow(x - playerX, 2) + Math.pow(y - playerY, 2));
-
-            if (distanceToPlayer > 300) {
-                float radius = 20 + random.nextFloat() * 30;
-                int sides = 3 + random.nextInt(6);
-
-                Color color = new Color(
-                    random.nextFloat(),
-                    random.nextFloat(),
-                    random.nextFloat(),
-                    1f
-                );
-
-                Shape shape = new Shape(x, y, radius, color, sides);
-                entities.add(shape);
-            } else {
-                i--;
-            }
-        }
-    }
-
-    public void update(float deltaTime) {
-        // Delegate to state controller
-        gameStateController.update(deltaTime);
-    }
-
-    public void updateGameLogic(float deltaTime) {
-        // This method is called by PlayingState
-        for (Entity entity : entities) {
-            entity.update(deltaTime);
-        }
-
-        // Update bullets
-        for (int i = bullets.size() - 1; i >= 0; i--) {
-            Bullet bullet = bullets.get(i);
-            bullet.update(deltaTime);
-
-            if (bullet.isExpired() ||
-                bullet.getPosition().x < 0 || bullet.getPosition().x > worldWidth ||
-                bullet.getPosition().y < 0 || bullet.getPosition().y > worldHeight) {
-                bullets.remove(i);
-                continue;
-            }
-
-            // Check collision with shapes
-            for (int j = entities.size() - 1; j >= 0; j--) {
-                Entity entity = entities.get(j);
-
-                if (entity instanceof Shape) {
-                    Shape shape = (Shape) entity;
-
-                    if (CollisionDetector.checkCollision(bullet, entity)) {
-                        shape.takeDamage(25);
-
-                        createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 10f, Color.YELLOW);
-                        bullets.remove(i);
-
-                        if (shape.isDestroyed()) {
-                            createExplosionEffect(shape.getPosition().x, shape.getPosition().y, shape.getRadius(), shape.getColor());
-                            entities.remove(j);
-                            float points = calculateShapePoints(shape);
-                            player.gainExperience(points);
-                        }
-
-                        break;
-                    }
-                }
-            }
-        }
-
-        checkPlayerShapeCollisions();
-        updateVisualEffects(deltaTime);
-    }
-
-    private void checkPlayerShapeCollisions() {
-        for (int i = 0; i < entities.size(); i++) {
-            Entity entity = entities.get(i);
-
-            if (entity instanceof Shape && entity != player) {
-                Shape shape = (Shape) entity;
-
-                if (CollisionDetector.checkCollision(player, entity)) {
-                    player.setCurrentHealth(player.getHealth() - 5 * shape.getRadius() / 10);
-
-                    createExplosionEffect(
-                        (player.getPosition().x + shape.getPosition().x) / 2,
-                        (player.getPosition().y + shape.getPosition().y) / 2,
-                        5f,
-                        Color.RED
-                    );
-
-                    Vector2 pushDir = new Vector2(player.getPosition()).sub(shape.getPosition()).nor();
-                    player.setPosition(
-                        player.getPosition().x + pushDir.x * 5,
-                        player.getPosition().y + pushDir.y * 5
-                    );
-                }
-            }
-        }
-    }
-
-    private void updateVisualEffects(float deltaTime) {
-        for (int i = visualEffects.size() - 1; i >= 0; i--) {
-            VisualEffect effect = visualEffects.get(i);
-            effect.update(deltaTime);
-
-            if (effect.isFinished()) {
-                visualEffects.remove(i);
-            }
-        }
-    }
-
-    private float calculateShapePoints(Shape shape) {
-        return shape.getRadius() * shape.getSides() * 2;
-    }
+    // ... (rest of existing methods stay the same) ...
 
     public void render(ShapeRenderer shapeRenderer) {
-        // Delegate to state controller
+        // Delegate to state controller (shapes only)
         gameStateController.render(shapeRenderer);
     }
 
-    public void renderGameWorld(ShapeRenderer shapeRenderer) {
-        // This method is called by states to render the actual game world
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-
-        for (Entity entity : entities) {
-            entity.render(shapeRenderer);
-        }
-
-        for (Bullet bullet : bullets) {
-            bullet.render(shapeRenderer);
-        }
-
-        for (VisualEffect effect : visualEffects) {
-            effect.render(shapeRenderer);
-        }
-
-        shapeRenderer.end();
-    }
-
-    public void reset() {
-        entities.clear();
-        bullets.clear();
-        visualEffects.clear();
-
-        this.player = new PlayerTank(worldWidth / 2, worldHeight / 2);
-        this.entities.add(player);
-
-        createInitialShapes();
-    }
-
-    // Methods for backward compatibility with GameFacade
-    public void handleInput(float mouseX, float mouseY) {
-        Vector2 mousePos = new Vector2(mouseX, mouseY);
-        Vector2 playerPos = player.getPosition();
-
-        float angle = (float) Math.toDegrees(Math.atan2(mousePos.y - playerPos.y, mousePos.x - playerPos.x));
-        player.rotate(angle);
-    }
-
-    public void shoot() {
-        player.shoot();
-        createBulletFromPlayer();
-    }
-
-    private void createBulletFromPlayer() {
-        float angle = (float) Math.toRadians(player.getRotation());
-        Vector2 direction = new Vector2((float)Math.cos(angle), (float)Math.sin(angle));
-
-        java.util.List<Bullet> newBullets = null;
-
-        switch (player.getTankType()) {
-            case BASIC:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 300f, 3f);
-                break;
-            case FLANK_GUARD:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSpreadPattern(
-                    player, direction, 300f, 3f, 3);
-                break;
-            case TRAPPER:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createTrapPattern(
-                    player, direction, 100f, 5f);
-                break;
-            case SMASHER:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 250f, 5f);
-                break;
-            case ASSASSIN:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 400f, 2f);
-                break;
-            case DESTROYER:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createBurstPattern(
-                    player, direction, 300f, 3f, 5);
-                break;
-            default:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 300f, 3f);
-                break;
-        }
-
-        if (newBullets != null) {
-            bullets.addAll(newBullets);
+    // NEW METHOD: Render text
+    public void renderText() {
+        if (spriteBatch != null && font != null) {
+            gameStateController.renderText(spriteBatch, font);
         }
     }
 
-    public PlayerTank getPlayer() {
-        return player;
+    // Setters for font and spriteBatch
+    public void setFont(BitmapFont font) {
+        this.font = font;
     }
 
-    public List<Entity> getEntities() {
-        return entities;
+    public void setSpriteBatch(SpriteBatch spriteBatch) {
+        this.spriteBatch = spriteBatch;
     }
 
-    public void addBullet(Bullet bullet) {
-        bullets.add(bullet);
-    }
-
-    public void createExplosionEffect(float x, float y, float radius, Color color) {
-        ExplosionEffect explosion = new ExplosionEffect(x, y, radius, color);
-        visualEffects.add(explosion);
-    }
-
-    public GameStateController getGameStateController() {
-        return gameStateController;
-    }
-
-    public float getWorldWidth() { return worldWidth; }
-    public float getWorldHeight() { return worldHeight; }
+    // ... (rest of existing code) ...
 }

@@ -1,5 +1,7 @@
 package com.finpro.frontend.game.states;
 
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.finpro.frontend.game.GameWorld;
 
@@ -44,6 +46,13 @@ public class GameStateController {
     public void render(ShapeRenderer shapeRenderer) {
         if (currentState != null) {
             currentState.render(shapeRenderer);
+        }
+    }
+
+    // NEW METHOD
+    public void renderText(SpriteBatch batch, BitmapFont font) {
+        if (currentState != null) {
+            currentState.renderText(batch, font);
         }
     }
 
