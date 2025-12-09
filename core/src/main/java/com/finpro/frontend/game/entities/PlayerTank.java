@@ -12,6 +12,9 @@ public class PlayerTank extends Tank {
     private float damageUpgrade;
     private float bulletSpeedUpgrade;
     
+    // Base bullet damage
+    private float baseDamage;
+    
     // Tank type for different upgrade paths
     private TankType tankType;
     
@@ -87,27 +90,15 @@ public class PlayerTank extends Tank {
     public void upgradeFireRate() {
         bulletSpeedUpgrade++;
         // Reduce cooldown for faster fire rate
-    }
-
-    @Override
-    public void shoot() {
-        // Use Player's fire rate multiplier when setting cooldown
-        if (getCurrentCooldown() <= 0) {
-            this.currentCooldown = super.getBarrelCooldown() * getFireRateMultiplier();
-        }
+        setBarrelCooldown(Math.max(0.05f, getBarrelCooldown() - 0.02f)); // Minimum 0.05 seconds between shots
     }
     
-    public float getFireRateMultiplier() {
-        // Calculate fire rate multiplier based on upgrades (0 = base, each upgrade = 0.95x cooldown)
-        return (float) Math.pow(0.95f, bulletSpeedUpgrade);
-    }
-
-    // Base bullet damage and calculation
-    private float baseDamage;
-
-    public float getBulletDamage() {
-        // Each damage upgrade adds +10 damage
-        return baseDamage + (damageUpgrade * 10f);
+    @Override
+    public void shoot() {
+        // Only shoot if cooldown is ready
+        if (canShoot()) {
+            resetCooldown();
+        }
     }
     
     // Getters
@@ -127,6 +118,11 @@ public class PlayerTank extends Tank {
     
     public float getSpeed() {
         return 100f + (speedUpgrade * 10); // Base speed + upgrades
+    }
+    
+    public float getBulletDamage() {
+        // Each damage upgrade adds +10 damage
+        return baseDamage + (damageUpgrade * 10f);
     }
     
     public TankType getTankType() {

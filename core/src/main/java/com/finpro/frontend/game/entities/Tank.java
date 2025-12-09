@@ -53,22 +53,24 @@ public class Tank extends Entity {
     }
     
     public void shoot() {
-        if (currentCooldown <= 0) {
+        if (canShoot()) {
             // Reset cooldown to control fire rate
             currentCooldown = barrelCooldown;
+            // In a real implementation, this would create a bullet
+            // For now, we just set the cooldown
         }
-    }
-    
-    public void setBarrelCooldown(float cooldown) {
-        this.barrelCooldown = cooldown;
-    }
-    
-    public float getBarrelCooldown() {
-        return barrelCooldown;
     }
     
     public float getCurrentCooldown() {
         return currentCooldown;
+    }
+    
+    public boolean canShoot() {
+        return currentCooldown <= 0;
+    }
+    
+    public void resetCooldown() {
+        currentCooldown = barrelCooldown;
     }
     
     @Override
@@ -181,5 +183,13 @@ public class Tank extends Entity {
         } else if (this.health < 0) {
             this.health = 0;
         }
+    }
+    
+    public float getBarrelCooldown() {
+        return barrelCooldown;
+    }
+    
+    public void setBarrelCooldown(float cooldown) {
+        this.barrelCooldown = cooldown;
     }
 }

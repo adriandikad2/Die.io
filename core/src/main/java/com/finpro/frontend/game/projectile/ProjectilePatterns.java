@@ -54,25 +54,6 @@ public class ProjectilePatterns {
     }
     
     /**
-     * Creates a burst of bullets in a circular pattern
-     */
-    public static List<Bullet> createRingPattern(PlayerTank shooter, float speed, float radius, int numBullets) {
-        List<Bullet> bullets = new ArrayList<>();
-        Vector2 pos = shooter.getBarrelEndPosition(); // Get position from barrel end
-        
-        float angleStep = (float) (2 * Math.PI / numBullets);
-        
-        for (int i = 0; i < numBullets; i++) {
-            float angle = i * angleStep;
-            Vector2 direction = new Vector2((float)Math.cos(angle), (float)Math.sin(angle));
-            
-            bullets.add(new Bullet(pos.x, pos.y, direction, speed, radius, shooter.getBulletDamage()));
-        }
-        
-        return bullets;
-    }
-    
-    /**
      * Creates a burst pattern (multiple bullets in quick succession)
      */
     public static List<Bullet> createBurstPattern(PlayerTank shooter, Vector2 direction, float speed, float radius, int numBullets) {
@@ -94,8 +75,8 @@ public class ProjectilePatterns {
         List<Bullet> bullets = new ArrayList<>();
         Vector2 pos = shooter.getBarrelEndPosition(); // Get position from barrel end
         
-        // Create a bullet with special properties (slower speed, longer lifetime)
-    Bullet trap = new Bullet(pos.x, pos.y, new Vector2(0, 0), 50f, radius * 1.5f, shooter.getBulletDamage()); // Slow-moving, larger
+        // Create a bullet with special properties (slower speed, larger size)
+        Bullet trap = new Bullet(pos.x, pos.y, new Vector2(0, 0), 50f, radius * 1.5f, shooter.getBulletDamage()); // Slow-moving, larger
         
         bullets.add(trap);
         return bullets;

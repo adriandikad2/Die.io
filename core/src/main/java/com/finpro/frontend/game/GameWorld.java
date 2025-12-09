@@ -160,7 +160,11 @@ public class GameWorld {
     }
 
     private float calculateShapePoints(Shape shape) {
-        return shape.getRadius() * shape.getSides() * 2;
+        // Calculate points based on shape size and complexity
+        float basePoints = shape.getRadius(); // Base points on radius
+        float complexityBonus = shape.getSides() * 2; // Bonus for more complex shapes (3-8 sides)
+        
+        return basePoints + complexityBonus;
     }
 
     public void render(ShapeRenderer shapeRenderer) {
@@ -208,8 +212,11 @@ public class GameWorld {
     }
 
     public void shoot() {
-        player.shoot();
-        createBulletFromPlayer();
+        // Only shoot if the player tank can shoot (cooldown ready)
+        if (player.canShoot()) {
+            player.shoot();  // This will reset the cooldown
+            createBulletFromPlayer();
+        }
     }
 
     private void createBulletFromPlayer() {
