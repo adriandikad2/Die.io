@@ -102,4 +102,13 @@ public class Shape extends Entity {
     public float getHealth() { return health; }
     public float getMaxHealth() { return maxHealth; }
     public int getSides() { return sides; }
+    
+    public void reset(float x, float y, float radius, Color color, int sides) {
+        this.position.set(x, y);
+        this.radius = radius;
+        this.color = color;
+        this.sides = sides;
+        this.maxHealth = radius * 10;
+        this.health = maxHealth;
+    }
 }

@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import com.finpro.frontend.game.pool.ShapePool;
+
 public class GameWorld {
     private float worldWidth;
     private float worldHeight;
@@ -25,6 +27,7 @@ public class GameWorld {
     private GameStateController gameStateController;
     private BitmapFont font;
     private SpriteBatch spriteBatch;
+    private ShapePool shapePool;
 
     public GameWorld(float worldWidth, float worldHeight) {
         this.worldWidth = worldWidth;
@@ -36,6 +39,9 @@ public class GameWorld {
 
         this.player = new PlayerTank(worldWidth / 2, worldHeight / 2);
         this.entities.add(player);
+
+        // Initialize the shape pool with an initial size and max size
+        this.shapePool = new ShapePool(50, 200); // Start with 50 shapes, max 200
 
         createInitialShapes();
 
@@ -64,8 +70,11 @@ public class GameWorld {
                     1f
                 );
 
-                Shape shape = new Shape(x, y, radius, color, sides);
-                entities.add(shape);
+                // Use the shape pool to acquire a shape instead of creating a new one
+                Shape shape = shapePool.acquire(x, y, radius, color, sides);
+                if (shape != null) {
+                    entities.add(shape);
+                }
             } else {
                 i--;
             }
@@ -101,12 +110,23 @@ public class GameWorld {
                     if (CollisionDetector.checkCollision(bullet, entity)) {
                         shape.takeDamage(25);
 
-                        createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 10f, Color.YELLOW);
+                        createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 10f, Color.BLUE);
                         bullets.remove(i);
 
                         if (shape.isDestroyed()) {
                             createExplosionEffect(shape.getPosition().x, shape.getPosition().y, shape.getRadius(), shape.getColor());
+                            
+                            // Instead of removing the shape from entities, return it to the pool
                             entities.remove(j);
+                            shapePool.release(shape);
+                            
+                            // Add a new shape to maintain the population
+                            Shape newShape = shapePool.acquireRandom(worldWidth, worldHeight,
+                                player.getPosition().x, player.getPosition().y, 300);
+                            if (newShape != null) {
+                                entities.add(newShape);
+                            }
+                            
                             float points = calculateShapePoints(shape);
                             player.gainExperience(points);
                         }
@@ -119,10 +139,13 @@ public class GameWorld {
 
         checkPlayerShapeCollisions();
         updateVisualEffects(deltaTime);
+        
+        // Update the shape pool
+        shapePool.update(deltaTime);
     }
 
     private void checkPlayerShapeCollisions() {
-        for (int i = 0; i < entities.size(); i++) {
+        for (int i = entities.size() - 1; i >= 0; i--) {
             Entity entity = entities.get(i);
 
             if (entity instanceof Shape && entity != player) {
@@ -138,11 +161,28 @@ public class GameWorld {
                         Color.RED
                     );
 
-                    Vector2 pushDir = new Vector2(player.getPosition()).sub(shape.getPosition()).nor();
-                    player.setPosition(
-                        player.getPosition().x + pushDir.x * 5,
-                        player.getPosition().y + pushDir.y * 5
-                    );
+                    // Apply damage to the shape based on its size
+                    float damage = 5 * shape.getRadius() / 10;
+                    shape.takeDamage(damage);
+
+                    // If the shape is destroyed from collision damage
+                    if (shape.isDestroyed()) {
+                        entities.remove(i);
+                        shapePool.release(shape);
+                        
+                        // Add a new shape to maintain the population
+                        Shape newShape = shapePool.acquireRandom(worldWidth, worldHeight,
+                            player.getPosition().x, player.getPosition().y, 300);
+                        if (newShape != null) {
+                            entities.add(newShape);
+                        }
+                    } else {
+                        Vector2 pushDir = new Vector2(player.getPosition()).sub(shape.getPosition()).nor();
+                        player.setPosition(
+                            player.getPosition().x + pushDir.x * 5,
+                            player.getPosition().y + pushDir.y * 5
+                        );
+                    }
                 }
             }
         }
@@ -199,6 +239,9 @@ public class GameWorld {
 
         this.player = new PlayerTank(worldWidth / 2, worldHeight / 2);
         this.entities.add(player);
+
+        // Reset the shape pool as well
+        this.shapePool = new ShapePool(50, 200); // Reinitialize the pool
 
         createInitialShapes();
     }

@@ -74,8 +74,8 @@ public class GameOverState implements GameState {
         shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 1f);
         shapeRenderer.rect(centerX - 200, centerY - 20, 400, 100);
 
-        // Instructions panel (YELLOW)
-        shapeRenderer.setColor(0.9f, 0.8f, 0.1f, 1f);
+        // Instructions panel (BLUE)
+        shapeRenderer.setColor(0f, 0f, 1f, 1f);
         shapeRenderer.rect(centerX - 200, centerY - 150, 400, 100);
     }
 
