@@ -32,17 +32,15 @@ public class BulletPool {
         if (!availableBullets.isEmpty()) {
             // Reuse an existing bullet
             bullet = availableBullets.remove(availableBullets.size() - 1);
-        } else if (activeBullets.size() < maxPoolSize) {
+            // Reset the bullet with new parameters
+            bullet.reset(x, y, direction, speed, radius, damage);
+        } else if (availableBullets.size() + activeBullets.size() < maxPoolSize) {
             // Create a new bullet if pool size allows
-            bullet = new Bullet(0, 0, new Vector2(1, 0), 300f, 3f, 25f);
+            bullet = new Bullet(x, y, direction, speed, radius, damage);
         } else {
-            // Pool is full, return null or reuse oldest active bullet
-            // For this implementation, we'll return null if pool is full
+            // Pool is full, return null
             return null;
         }
-        
-    // Initialize the bullet with the required parameters
-    bullet = new Bullet(x, y, direction, speed, radius, damage);
         
         activeBullets.add(bullet);
         return bullet;

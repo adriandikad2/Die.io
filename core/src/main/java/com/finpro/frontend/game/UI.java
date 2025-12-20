@@ -63,7 +63,7 @@ public class UI {
         // Experience fill
         float expPercent = player.getExperience() / player.getExperienceToNextLevel();
         if (expPercent > 1) expPercent = 1; // Cap at 100%
-        shapeRenderer.setColor(Color.YELLOW);
+        shapeRenderer.setColor(Color.BLUE);
         shapeRenderer.rect(x, y, barWidth * expPercent, barHeight);
 
         // Border
