@@ -72,7 +72,7 @@ public class GameFacade {
             }
 
             // Move player
-            player.move(direction, com.badlogic.gdx. Gdx.graphics.getDeltaTime());
+            player.move(direction, com.badlogic.gdx.Gdx.graphics.getDeltaTime());
         }
     }
 

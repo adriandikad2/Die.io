@@ -115,25 +115,25 @@ public class GameWorld {
             entity.update(deltaTime);
 
             if (entity instanceof EnemyTank enemy) {
-                if (enemy. getCurrentState() == EnemyTank.EnemyAIState.ATTACKING && enemy.canShoot()) {
+                if (enemy.getCurrentState() == EnemyTank.EnemyAIState.ATTACKING && enemy.canShoot()) {
                     createBulletFromEntity(enemy);
                     enemy.resetCooldown();
                 }
             }
         }
 
-        for (int i = bullets. size() - 1; i >= 0; i--) {
+        for (int i = bullets.size() - 1; i >= 0; i--) {
             Bullet bullet = bullets.get(i);
             bullet.update(deltaTime);
 
             if (bullet.isExpired() ||
-                bullet. getPosition().x < 0 || bullet.getPosition().x > worldWidth ||
+                bullet.getPosition().x < 0 || bullet.getPosition().x > worldWidth ||
                 bullet.getPosition().y < 0 || bullet.getPosition().y > worldHeight) {
                 bullets.remove(i);
                 continue;
             }
 
-            for (int j = entities. size() - 1; j >= 0; j--) {
+            for (int j = entities.size() - 1; j >= 0; j--) {
                 Entity entity = entities.get(j);
 
                 // Bullet hits shape (SUDAH ADA sebelumnya)
@@ -148,18 +148,18 @@ public class GameWorld {
 
                         if (shape.isDestroyed()) {
                             createExplosionEffect(shape.getPosition().x, shape.getPosition().y, shape.getRadius(), shape.getColor());
-                            
+
                             // Instead of removing the shape from entities, return it to the pool
                             entities.remove(j);
                             shapePool.release(shape);
-                            
+
                             // Add a new shape to maintain the population
                             Shape newShape = shapePool.acquireRandom(worldWidth, worldHeight,
                                 player.getPosition().x, player.getPosition().y, 300);
                             if (newShape != null) {
                                 entities.add(newShape);
                             }
-                            
+
                             float points = calculateShapePoints(shape);
                             player.gainExperience(points);
                         }
@@ -198,7 +198,7 @@ public class GameWorld {
 
         checkPlayerShapeCollisions();
         updateVisualEffects(deltaTime);
-        
+
         // Update the shape pool
         shapePool.update(deltaTime);
     }
@@ -228,7 +228,7 @@ public class GameWorld {
                     if (shape.isDestroyed()) {
                         entities.remove(i);
                         shapePool.release(shape);
-                        
+
                         // Add a new shape to maintain the population
                         Shape newShape = shapePool.acquireRandom(worldWidth, worldHeight,
                             player.getPosition().x, player.getPosition().y, 300);

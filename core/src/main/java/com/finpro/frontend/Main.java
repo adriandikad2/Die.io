@@ -24,8 +24,6 @@ public class Main extends ApplicationAdapter {
     private OrthographicCamera camera;
     private UI ui;
     private boolean mousePressed = false;
-
-    // ✅ ADD:  Vignette texture
     private Texture vignetteTexture;
 
     @Override
@@ -35,7 +33,6 @@ public class Main extends ApplicationAdapter {
         font = new BitmapFont();
         font.getData().setScale(2f);
 
-        // ✅ Load vignette texture
         vignetteTexture = new Texture(Gdx.files.internal("Vignette.png"));
 
         // Initialize the game facade
@@ -56,7 +53,9 @@ public class Main extends ApplicationAdapter {
 
         // Set up camera
         camera = new OrthographicCamera();
-        camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        float viewportWidth = 800f;
+        float viewportHeight = 600f;
+        camera.setToOrtho(false, viewportWidth, viewportHeight);
     }
 
     @Override
@@ -95,10 +94,8 @@ public class Main extends ApplicationAdapter {
         gameFacade.getGameWorld().renderText();
         spriteBatch.end();
 
-        // ✅ Switch to screen coordinates
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
-        // ✅ Render vignette (using texture)
         spriteBatch.setProjectionMatrix(camera.combined);
         spriteBatch.begin();
         renderVignette();
@@ -119,14 +116,33 @@ public class Main extends ApplicationAdapter {
         updateCamera();
     }
 
-    // ✅ NEW METHOD: Render vignette using texture
     private void renderVignette() {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
-        // Draw vignette texture stretched to full screen
+        com.badlogic.gdx.math.Matrix4 oldProjection = spriteBatch.getProjectionMatrix().cpy();
+
+        com.badlogic.gdx.math.Matrix4 screenProjection = new com.badlogic.gdx.math.Matrix4();
+        screenProjection.setToOrtho2D(0, 0, screenWidth, screenHeight);
+        spriteBatch.setProjectionMatrix(screenProjection);
+
+        // Enable proper blending
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+        // Set vignette opacity (adjust:  0.3 = light, 0.5 = medium, 0.7 = dark)
+        float vignetteOpacity = 0.5f;
+        spriteBatch.setColor(1f, 1f, 1f, vignetteOpacity);
+
+        // Draw vignette texture FULL SCREEN
         spriteBatch.draw(vignetteTexture, 0, 0, screenWidth, screenHeight);
+
+        // Reset color
+        spriteBatch.setColor(1f, 1f, 1f, 1f);
+
+        spriteBatch.setProjectionMatrix(oldProjection);
     }
+
 
     @Override
     public void dispose() {
@@ -137,7 +153,6 @@ public class Main extends ApplicationAdapter {
         spriteBatch.dispose();
         font.dispose();
 
-        // ✅ Dispose vignette texture
         if (vignetteTexture != null) {
             vignetteTexture.dispose();
         }
@@ -191,6 +206,7 @@ public class Main extends ApplicationAdapter {
         com.finpro.frontend.game.entities.PlayerTank player = gameFacade.getGameWorld().getPlayer();
         if (player != null) {
             camera.position.set(player.getPosition().x, player.getPosition().y, 0);
+            camera.zoom = 0.5f;
             camera.update();
         }
     }
