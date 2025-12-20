@@ -43,7 +43,7 @@ public class GameWorld {
     }
 
     private void createInitialShapes() {
-        int numShapes = 50;
+        int numShapes = 10;
 
         for (int i = 0; i < numShapes; i++) {
             float x = random.nextFloat() * worldWidth;
@@ -53,7 +53,7 @@ public class GameWorld {
             float playerY = worldHeight / 2;
             float distanceToPlayer = (float) Math.sqrt(Math.pow(x - playerX, 2) + Math.pow(y - playerY, 2));
 
-            if (distanceToPlayer > 300) {
+            if (distanceToPlayer > 500) {
                 float radius = 20 + random.nextFloat() * 30;
                 int sides = 3 + random.nextInt(6);
 
@@ -66,6 +66,24 @@ public class GameWorld {
 
                 Shape shape = new Shape(x, y, radius, color, sides);
                 entities.add(shape);
+            } else {
+                i--;
+            }
+        }
+
+        int numEnemies = 5;
+        for (int i = 0; i < numEnemies; i++) {
+            float x = random.nextFloat() * worldWidth;
+            float y = random.nextFloat() * worldHeight;
+
+            float playerX = worldWidth / 2;
+            float playerY = worldHeight / 2;
+            float distanceToPlayer = (float) Math.sqrt(Math.pow(x - playerX, 2) + Math.pow(y - playerY, 2));
+
+            if (distanceToPlayer > 400) {
+                EnemyTank enemy = new EnemyTank(x, y, worldWidth, worldHeight);
+                enemy.setTarget(player);
+                entities.add(enemy);
             } else {
                 i--;
             }
@@ -163,7 +181,7 @@ public class GameWorld {
         // Calculate points based on shape size and complexity
         float basePoints = shape.getRadius(); // Base points on radius
         float complexityBonus = shape.getSides() * 2; // Bonus for more complex shapes (3-8 sides)
-        
+
         return basePoints + complexityBonus;
     }
 
