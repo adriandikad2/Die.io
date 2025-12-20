@@ -1,6 +1,6 @@
 package com.finpro.frontend;
 
-import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.GL20;
@@ -12,17 +12,28 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 import com.finpro.frontend.game.GameWorld;
 import com.finpro.frontend.game.UI;
+import com.finpro.frontend.game.commands.*;
+import com.finpro.frontend.game.entities.PlayerTank;
 import com.finpro.frontend.game.facade.GameFacade;
+import com.finpro.frontend.game.input.InputHandler;
 import com.finpro.frontend.game.states.GameOverState;
+import com.finpro.frontend.game.states.GameState;
 import com.finpro.frontend.game.states.PausedState;
 
-public class Main extends ApplicationAdapter {
+public class Main extends Game {
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
     private GameFacade gameFacade;
     private OrthographicCamera camera;
     private boolean mousePressed = false;
+
+    // Jon - MoveCommand Integration
+    private PlayerTank playerTank;
+    private InputHandler inputHandler;
+
+    private GameState currentState;
+
     private Texture vignetteTexture;
 
     @Override
@@ -49,6 +60,10 @@ public class Main extends ApplicationAdapter {
         // Demo
         gameFacade.startServer();
 
+        // Jon - Input handler untuk command pattern
+        inputHandler = new InputHandler();
+        playerTank = gameFacade.getGameWorld().getPlayer();
+
         // Set up camera
         camera = new OrthographicCamera();
         float viewportWidth = 800f;
@@ -58,14 +73,15 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void render() {
+        float deltaTime = Gdx.graphics.getDeltaTime();
+
         // Handle input
-        handleInput();
+        handleInput(deltaTime);
 
         // Handle UI input
         gameFacade.handleUIInput();
 
         // Update game using facade
-        float deltaTime = Gdx.graphics.getDeltaTime();
         gameFacade.update(deltaTime);
 
         // No need to update UI reference since it's handled in GameWorld
@@ -80,7 +96,6 @@ public class Main extends ApplicationAdapter {
         // Render game world (shapes)
         shapeRenderer.setProjectionMatrix(camera.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        renderGridBackground(shapeRenderer);
         gameFacade.render(shapeRenderer);
         shapeRenderer.end();
 
@@ -137,10 +152,8 @@ public class Main extends ApplicationAdapter {
 
         // Reset color
         spriteBatch.setColor(1f, 1f, 1f, 1f);
-
         spriteBatch.setProjectionMatrix(oldProjection);
     }
-
 
     @Override
     public void dispose() {
@@ -156,10 +169,9 @@ public class Main extends ApplicationAdapter {
         }
     }
 
-    private void handleInput() {
+    private void handleInput(float deltaTime) {
         // Check if game is over or paused - block input
-        com.finpro.frontend.game.states.GameState currentState =
-            gameFacade.getGameWorld().getGameStateController().getCurrentState();
+        currentState = gameFacade.getGameWorld().getGameStateController().getCurrentState();
 
         if (currentState instanceof GameOverState || currentState instanceof PausedState) {
             // Don't process movement/shooting input during Game Over or Paused
@@ -187,22 +199,22 @@ public class Main extends ApplicationAdapter {
 
         gameFacade.handleInput(worldMouse.x, worldMouse.y);
 
-        // Handle WASD movement
-        float moveX = 0, moveY = 0;
-        if (Gdx.input.isKeyPressed(Input.Keys.W)) moveY += 1;
-        if (Gdx.input.isKeyPressed(Input.Keys.S)) moveY -= 1;
-        if (Gdx.input.isKeyPressed(Input.Keys.A)) moveX -= 1;
-        if (Gdx.input.isKeyPressed(Input.Keys.D)) moveX += 1;
-
-        if (moveX != 0 || moveY != 0) {
-            gameFacade.move(moveX, moveY);
+        // Jon - Updated Movements
+        Vector2 movement = new Vector2();
+        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) movement.y += 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) movement.y -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) movement.x -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) movement.x += 1;
+        if (movement.len2() > 0) {
+            movement.nor();
         }
+
+        playerTank.move(movement, deltaTime);
     }
 
     private void updateCamera() {
-        com.finpro.frontend.game.entities.PlayerTank player = gameFacade.getGameWorld().getPlayer();
-        if (player != null) {
-            camera.position.set(player.getPosition().x, player.getPosition().y, 0);
+        if (playerTank != null) {
+            camera.position.set(playerTank.getPosition().x, playerTank.getPosition().y, 0);
             camera.zoom = 0.5f;
             camera.update();
         }
@@ -211,21 +223,5 @@ public class Main extends ApplicationAdapter {
     @Override
     public void resize(int width, int height) {
         camera.setToOrtho(false, width, height);
-    }
-
-    private void renderGridBackground(ShapeRenderer shapeRenderer) {
-        shapeRenderer.setColor(0.9f, 0.9f, 0.9f, 1f);
-
-        float gridSize = 50f;
-        float worldWidth = gameFacade.getGameWorld().getWorldWidth();
-        float worldHeight = gameFacade.getGameWorld().getWorldHeight();
-
-        for (float x = 0; x <= worldWidth; x += gridSize) {
-            shapeRenderer.rectLine(x, 0, x, worldHeight, 1);
-        }
-
-        for (float y = 0; y <= worldHeight; y += gridSize) {
-            shapeRenderer.rectLine(0, y, worldWidth, y, 1);
-        }
     }
 }

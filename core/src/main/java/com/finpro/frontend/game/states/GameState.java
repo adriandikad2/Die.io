@@ -9,5 +9,6 @@ public interface GameState {
     void update(float deltaTime);
     void render(ShapeRenderer shapeRenderer);
     void renderText(SpriteBatch batch, BitmapFont font);
+    void dispose();
     void exit();
 }
