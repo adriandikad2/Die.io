@@ -96,6 +96,7 @@ public class PlayerTank extends Tank {
         }
     }
     
+    
     public boolean isUpgradeSelectionPending() {
         return upgradeSelectionPending;
     }
@@ -131,12 +132,33 @@ public class PlayerTank extends Tank {
         }
     }
     
+    // Override move method to use upgraded speed
+    @Override
+    public void move(Vector2 direction, float deltaTime) {
+        // Calculate the actual speed based on upgrades
+        float actualSpeed = getSpeed(); // This method already accounts for upgrades
+        
+        // Normalize direction and apply speed
+        Vector2 normDir = direction.nor();
+        Vector2 movement = new Vector2(normDir.x * actualSpeed * deltaTime, normDir.y * actualSpeed * deltaTime);
+        addToTargetPosition(movement);
+
+        // Smoothly interpolate towards target position
+        float lerpFactor = 0.1f; // Smoothing factor
+        position.x = position.x + (getTargetPosition().x - position.x) * lerpFactor;
+        position.y = position.y + (getTargetPosition().y - position.y) * lerpFactor;
+    }
+    
     // Getters
     public float getLevel() { return level; }
     public float getExperience() { return experience; }
     public float getExperienceToNextLevel() { return experienceToNextLevel; }
     
-    
+    // Upgrade getters
+    public float getSpeedUpgradeLevel() { return speedUpgrade; }
+    public float getHealthUpgradeLevel() { return healthUpgrade; }
+    public float getDamageUpgradeLevel() { return damageUpgrade; }
+    public float getBulletSpeedUpgradeLevel() { return bulletSpeedUpgrade; }
     
     // Additional getters/setters
     public void setCurrentHealth(float health) {

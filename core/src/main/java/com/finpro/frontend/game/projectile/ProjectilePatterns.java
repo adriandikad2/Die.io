@@ -62,7 +62,7 @@ public class ProjectilePatterns {
 
         for (int i = 0; i < numBullets; i++) {
             // All bullets from the same barrel end position
-            bullets.add(new Bullet(pos.x, pos. y, direction, speed, radius, shooter.getBulletDamage(), Bullet.BulletOwner.PLAYER));
+            bullets.add(new Bullet(pos.x, pos.y, direction, speed, radius, shooter.getBulletDamage(), Bullet.BulletOwner.PLAYER));
         }
 
         return bullets;

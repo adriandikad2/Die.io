@@ -34,18 +34,18 @@ public class Tank extends Entity {
         // Normalize direction and apply speed
         Vector2 normDir = direction.nor();
         Vector2 movement = new Vector2(normDir.x * speed * deltaTime, normDir.y * speed * deltaTime);
-        targetPosition.add(movement);
+        addToTargetPosition(movement);
 
         // Smoothly interpolate towards target position
         float lerpFactor = 0.1f; // Smoothing factor
-        position.x = position.x + (targetPosition.x - position.x) * lerpFactor;
-        position.y = position.y + (targetPosition.y - position.y) * lerpFactor;
+        position.x = position.x + (getTargetPosition().x - position.x) * lerpFactor;
+        position.y = position.y + (getTargetPosition().y - position.y) * lerpFactor;
     }
 
     // Method to set exact position (for collision responses)
     public void setPositionExact(float x, float y) {
         this.position.set(x, y);
-        this.targetPosition.set(x, y);
+        setTargetPosition(x, y);
     }
 
     public void rotate(float rotation) {
@@ -84,7 +84,7 @@ public class Tank extends Entity {
     public void render(ShapeRenderer shapeRenderer) {
         // Render tank body
         shapeRenderer.setColor(color);
-        shapeRenderer. circle(position.x, position. y, radius);
+        shapeRenderer.circle(position.x, position.y, radius);
 
         // Render all barrels with upgraded design
         for (Barrel barrel :  barrels) {
@@ -92,8 +92,8 @@ public class Tank extends Entity {
             float cos = (float) Math.cos(angleRad);
             float sin = (float) Math.sin(angleRad);
 
-            float baseX = position.x + barrel.offsetX * cos - barrel. offsetY * sin;
-            float baseY = position.y + barrel.offsetX * sin + barrel. offsetY * cos;
+            float baseX = position.x + barrel.offsetX * cos - barrel.offsetY * sin;
+            float baseY = position.y + barrel.offsetX * sin + barrel.offsetY * cos;
             float tipX = baseX + barrel.length * cos;
             float tipY = baseY + barrel.length * sin;
 
@@ -114,7 +114,7 @@ public class Tank extends Entity {
 
             // Barrel body
             shapeRenderer.setColor(0.3f, 0.3f, 0.3f, 1f);
-            shapeRenderer. triangle(base1X, base1Y, base2X, base2Y, tip1X, tip1Y);
+            shapeRenderer.triangle(base1X, base1Y, base2X, base2Y, tip1X, tip1Y);
             shapeRenderer.triangle(base2X, base2Y, tip2X, tip2Y, tip1X, tip1Y);
 
             // Highlight
@@ -122,7 +122,7 @@ public class Tank extends Entity {
             shapeRenderer.rectLine(base1X, base1Y, tip1X, tip1Y, 1f);
 
             // Muzzle
-            shapeRenderer. setColor(0.15f, 0.15f, 0.15f, 1f);
+            shapeRenderer.setColor(0.15f, 0.15f, 0.15f, 1f);
             shapeRenderer.circle(tipX, tipY, tipWidth * 0.4f);
         }
     }
@@ -162,7 +162,7 @@ public class Tank extends Entity {
             this.rotation = rotation;
             this.length = length;
             this.width = width;
-            this. angleOffset = angleOffset;
+            this.angleOffset = angleOffset;
         }
     }
 
@@ -189,8 +189,8 @@ public class Tank extends Entity {
         shapeRenderer.rect(barX, barY, barWidth * healthPercent, barHeight);
 
         // Border
-        shapeRenderer. setColor(1f, 1f, 1f, 1f);
-        shapeRenderer. rectLine(barX, barY, barX + barWidth, barY, 1);
+        shapeRenderer.setColor(1f, 1f, 1f, 1f);
+        shapeRenderer.rectLine(barX, barY, barX + barWidth, barY, 1);
         shapeRenderer.rectLine(barX, barY + barHeight, barX + barWidth, barY + barHeight, 1);
         shapeRenderer.rectLine(barX, barY, barX, barY + barHeight, 1);
         shapeRenderer.rectLine(barX + barWidth, barY, barX + barWidth, barY + barHeight, 1);
@@ -255,5 +255,18 @@ public class Tank extends Entity {
     
     protected void setRadius(float radius) {
         this.radius = radius;
+    }
+    
+    // Getters and setters for target position
+    protected Vector2 getTargetPosition() {
+        return targetPosition;
+    }
+    
+    protected void setTargetPosition(float x, float y) {
+        this.targetPosition.set(x, y);
+    }
+    
+    protected void addToTargetPosition(Vector2 movement) {
+        this.targetPosition.add(movement);
     }
 }

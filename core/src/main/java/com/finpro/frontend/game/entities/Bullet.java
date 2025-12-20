@@ -21,7 +21,7 @@ public class Bullet extends Entity {
         Vector2 normDir = direction.nor();
         this.velocity = new Vector2(normDir.x * speed, normDir.y * speed);
         this.lifetime = 0f;
-        this.maxLifetime = 4f; // Bullet disappears after 5 seconds
+        this.maxLifetime = 3f; // Bullet disappears after 3 seconds
         this.damage = damage;
         this.owner = BulletOwner.PLAYER;
     }

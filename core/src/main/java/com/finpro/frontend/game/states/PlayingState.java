@@ -43,7 +43,10 @@ public class PlayingState implements GameState {
 
     @Override
     public void renderText(SpriteBatch batch, BitmapFont font) {
-        // No text needed during playing state
+        // No UI text needed during playing state (UI text is handled in Main class)
+        // But we still need to pass the font to the UI
+        gameWorld.getUI().setFont(font);
+        gameWorld.getUI().setSpriteBatch(batch);
     }
 
     @Override

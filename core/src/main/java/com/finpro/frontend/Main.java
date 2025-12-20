@@ -22,7 +22,6 @@ public class Main extends ApplicationAdapter {
     private BitmapFont font;
     private GameFacade gameFacade;
     private OrthographicCamera camera;
-    private UI ui;
     private boolean mousePressed = false;
     private Texture vignetteTexture;
 
@@ -43,10 +42,9 @@ public class Main extends ApplicationAdapter {
         gameFacade.getGameWorld().setFont(font);
         gameFacade.getGameWorld().setSpriteBatch(spriteBatch);
 
-        // Create UI using the facade
-        ui = new UI(gameFacade.getGameWorld().getPlayer());
-        ui.setFont(font);
-        ui.setSpriteBatch(spriteBatch);
+        // Set UI font and sprite batch in GameWorld
+        gameFacade.getGameWorld().setFont(font);
+        gameFacade.getGameWorld().setSpriteBatch(spriteBatch);
 
         // Demo
         gameFacade.startServer();
@@ -63,16 +61,14 @@ public class Main extends ApplicationAdapter {
         // Handle input
         handleInput();
 
+        // Handle UI input
+        gameFacade.handleUIInput();
+
         // Update game using facade
         float deltaTime = Gdx.graphics.getDeltaTime();
         gameFacade.update(deltaTime);
 
-        // Update UI reference if player changed (after reset)
-        if (ui == null || ui.getPlayer() != gameFacade.getGameWorld().getPlayer()) {
-            ui = new UI(gameFacade.getGameWorld().getPlayer());
-            ui.setFont(font);
-            ui.setSpriteBatch(spriteBatch);
-        }
+        // No need to update UI reference since it's handled in GameWorld
 
         // Update camera to follow player
         updateCamera();
@@ -101,15 +97,17 @@ public class Main extends ApplicationAdapter {
         renderVignette();
         spriteBatch.end();
 
-        // Render UI (shapes)
+        // Render UI (shapes) - using screen coordinates
         shapeRenderer.setProjectionMatrix(camera.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        ui.render(shapeRenderer);
+        gameFacade.getGameWorld().getUI().render(shapeRenderer);
         shapeRenderer.end();
 
-        // Render UI text (numbers)
+        // Render UI text (numbers) - using screen coordinates
         spriteBatch.begin();
-        ui.renderText();
+        gameFacade.getGameWorld().getUI().setFont(font);
+        gameFacade.getGameWorld().getUI().setSpriteBatch(spriteBatch);
+        gameFacade.getGameWorld().getUI().renderText();
         spriteBatch.end();
 
         // Switch back to world coordinates
@@ -182,11 +180,10 @@ public class Main extends ApplicationAdapter {
         float mouseX = Gdx.input.getX();
         float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
-        // Convert screen coordinates to world coordinates
-        Vector2 worldMouse = new Vector2(mouseX, mouseY);
-        camera.unproject(new com.badlogic.gdx.math.Vector3(mouseX, Gdx.input.getY(), 0));
-        worldMouse.set(camera.position.x + (mouseX - Gdx.graphics.getWidth() / 2),
-            camera.position.y + (mouseY - Gdx.graphics.getHeight() / 2));
+        // Convert screen coordinates to world coordinates using the camera
+        com.badlogic.gdx.math.Vector3 mousePos = new com.badlogic.gdx.math.Vector3(mouseX, Gdx.input.getY(), 0);
+        camera.unproject(mousePos);
+        Vector2 worldMouse = new Vector2(mousePos.x, mousePos.y);
 
         gameFacade.handleInput(worldMouse.x, worldMouse.y);
 

@@ -86,7 +86,7 @@ public class GameOverState implements GameState {
 
         // "GAME OVER" title
         font.setColor(Color.WHITE);
-        font.getData().setScale(3f);  // Big font
+        font.getData().setScale(3f); // Big font
         String gameOverText = "GAME OVER";
         layout.setText(font, gameOverText);
         font.draw(batch, gameOverText, centerX - layout.width / 2, centerY + 150);
@@ -104,7 +104,7 @@ public class GameOverState implements GameState {
         font.draw(batch, levelText, centerX + 20, centerY + 50);
 
         // Instructions
-        font.getData().setScale(1.2f);  // Small font
+        font.getData().setScale(1.2f); // Small font
         font.setColor(Color.YELLOW);
         String restartText = "Press R to Restart";
         layout.setText(font, restartText);

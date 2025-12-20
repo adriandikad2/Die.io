@@ -94,7 +94,7 @@ public class EnemyTank extends Tank {
                 shapeRenderer.setColor(1.0f, 0.3f, 0.1f, 1f); // RED-ORANGE
                 break;
             default:
-                shapeRenderer. setColor(1.0f, 1.0f, 1.0f, 1f); // WHITE
+                shapeRenderer.setColor(1.0f, 1.0f, 1.0f, 1f); // WHITE
         }
 
         // Draw filled rectangle
@@ -105,7 +105,7 @@ public class EnemyTank extends Tank {
         shapeRenderer.rectLine(stateBoxX, stateBoxY, stateBoxX + stateBoxWidth, stateBoxY, 1);
         shapeRenderer.rectLine(stateBoxX, stateBoxY + stateBoxHeight, stateBoxX + stateBoxWidth, stateBoxY + stateBoxHeight, 1);
         shapeRenderer.rectLine(stateBoxX, stateBoxY, stateBoxX, stateBoxY + stateBoxHeight, 1);
-        shapeRenderer. rectLine(stateBoxX + stateBoxWidth, stateBoxY, stateBoxX + stateBoxWidth, stateBoxY + stateBoxHeight, 1);
+        shapeRenderer.rectLine(stateBoxX + stateBoxWidth, stateBoxY, stateBoxX + stateBoxWidth, stateBoxY + stateBoxHeight, 1);
     }
 
     private void drawStateIndicator(ShapeRenderer shapeRenderer) {

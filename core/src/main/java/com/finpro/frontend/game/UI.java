@@ -51,6 +51,8 @@ public class UI {
 
         // Render experience text
         renderExperienceText();
+        
+        // Render upgrade selection text if pending (handled in render method with shape renderer)
     }
     
     private void renderUpgradeSelection(ShapeRenderer shapeRenderer) {
@@ -251,5 +253,49 @@ public class UI {
 
     public PlayerTank getPlayer() {
         return player;
+    }
+    
+    public void handleInput() {
+        if (player.isUpgradeSelectionPending()) {
+            // Handle keyboard input for upgrade selection
+            if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.NUM_1)) {
+                player.selectUpgrade(0); // Health
+            } else if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.NUM_2)) {
+                player.selectUpgrade(1); // Damage
+            } else if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.NUM_3)) {
+                player.selectUpgrade(2); // Speed
+            }
+            
+            // Alternative: Handle mouse clicks on the upgrade options
+            if (Gdx.input.isTouched()) {
+                float touchX = Gdx.input.getX();
+                float touchY = Gdx.graphics.getHeight() - Gdx.input.getY(); // Convert to world coordinates
+                
+                float screenWidth = Gdx.graphics.getWidth();
+                float screenHeight = Gdx.graphics.getHeight();
+                
+                float optionWidth = 200;
+                float optionHeight = 50;
+                float spacing = 20;
+                float startX = screenWidth/2 - optionWidth/2;
+                float startY = screenHeight/2 + 20;
+                
+                // Check if click is on Health option (first option)
+                if (touchX >= startX && touchX <= startX + optionWidth &&
+                    touchY >= startY - optionHeight && touchY <= startY) {
+                    player.selectUpgrade(0); // Health
+                }
+                // Check if click is on Damage option (second option)
+                else if (touchX >= startX && touchX <= startX + optionWidth &&
+                         touchY >= startY - 2*optionHeight - spacing && touchY <= startY - optionHeight - spacing) {
+                    player.selectUpgrade(1); // Damage
+                }
+                // Check if click is on Speed option (third option)
+                else if (touchX >= startX && touchX <= startX + optionWidth &&
+                         touchY >= startY - 3*optionHeight - 2*spacing && touchY <= startY - 2*optionHeight - 2*spacing) {
+                    player.selectUpgrade(2); // Speed
+                }
+            }
+        }
     }
 }

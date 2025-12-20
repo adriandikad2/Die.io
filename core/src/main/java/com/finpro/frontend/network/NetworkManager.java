@@ -30,7 +30,7 @@ public class NetworkManager {
     }
     
     public void sendPlayerUpdate(PlayerTank player) {
-        // Send player position, rotation, health, etc. to other players
+        // Send player position, rotation, health, etc to other players
         if (isConnected) {
             // In a real implementation, this would serialize and send data
             String data = "POS:" + player.getPosition().x + "," + player.getPosition().y + 

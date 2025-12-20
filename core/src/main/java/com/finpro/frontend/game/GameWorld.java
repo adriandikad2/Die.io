@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Random;
 
 import com.finpro.frontend.game.pool.ShapePool;
+import com.finpro.frontend.game.pool.EnemyPool;
 
 public class GameWorld {
     private float worldWidth;
@@ -28,6 +29,8 @@ public class GameWorld {
     private BitmapFont font;
     private SpriteBatch spriteBatch;
     private ShapePool shapePool;
+    private EnemyPool enemyPool;
+    private UI ui;
 
     public GameWorld(float worldWidth, float worldHeight) {
         this.worldWidth = worldWidth;
@@ -41,15 +44,21 @@ public class GameWorld {
         this.entities.add(player);
 
         // Initialize the shape pool with an initial size and max size
-        this.shapePool = new ShapePool(50, 200); // Start with 50 shapes, max 200
+        this.shapePool = new ShapePool(20, 25); // Start with 20 shapes, max 25
+        
+        // Initialize the enemy pool with an initial size and max size
+        this.enemyPool = new EnemyPool(5, 10, worldWidth, worldHeight); // Start with 5 enemies, max 10
 
         createInitialShapes();
 
         this.gameStateController = new GameStateController(this);
+        
+        // Initialize UI
+        this.ui = new UI(player);
     }
 
     private void createInitialShapes() {
-        int numShapes = 10;
+        int numShapes = 25;
 
         for (int i = 0; i < numShapes; i++) {
             float x = random.nextFloat() * worldWidth;
@@ -80,34 +89,51 @@ public class GameWorld {
             }
         }
 
-        int numEnemies = 5;
+        // Create initial enemies at corners of the map (away from center where player starts)
+        int numEnemies = 10;
         for (int i = 0; i < numEnemies; i++) {
-            float x = random.nextFloat() * worldWidth;
-            float y = random.nextFloat() * worldHeight;
-
-            float playerX = worldWidth / 2;
-            float playerY = worldHeight / 2;
-            float distanceToPlayer = (float) Math.sqrt(Math.pow(x - playerX, 2) + Math.pow(y - playerY, 2));
-
-            if (distanceToPlayer > 400) {
-                EnemyTank enemy = new EnemyTank(x, y, worldWidth, worldHeight);
+            EnemyTank enemy = null;
+            
+            // Place enemies at different positions away from the player
+            switch(i % 4) {
+                case 0: // Top-left corner
+                    enemy = enemyPool.acquire(100, 100);
+                    break;
+                case 1: // Top-right corner
+                    enemy = enemyPool.acquire(worldWidth - 100, 100);
+                    break;
+                case 2: // Bottom-left corner
+                    enemy = enemyPool.acquire(100, worldHeight - 100);
+                    break;
+                case 3: // Bottom-right corner
+                    enemy = enemyPool.acquire(worldWidth - 100, worldHeight - 100);
+                    break;
+            }
+            
+            if (enemy != null) {
                 enemy.setTarget(player);
                 entities.add(enemy);
-            } else {
-                i--;
             }
         }
     }
-
+    
     public void update(float deltaTime) {
         // Check if player has a pending upgrade selection - if so, pause game logic updates
         if (player.isUpgradeSelectionPending()) {
+            // Handle UI input for upgrade selection
+            handleUIInput();
             // Only update the player's state to allow for visual updates during selection
             player.update(deltaTime);
             return;
         }
         
         gameStateController.update(deltaTime);
+    }
+    
+    public void handleUIInput() {
+        if (ui != null) {
+            ui.handleInput();
+        }
     }
     
     public void updateGameLogic(float deltaTime) {
@@ -187,8 +213,22 @@ public class GameWorld {
                         // Remove enemy if dead
                         if (enemy.getHealth() <= 0) {
                             createExplosionEffect(enemy.getPosition().x, enemy.getPosition().y, enemy.getRadius() * 2, Color.RED);
+                            
+                            // Instead of removing the enemy from entities, return it to the pool
                             entities.remove(j);
-                            player.gainExperience(100);  // Reward for killing enemy
+                            enemyPool.release(enemy);
+                            
+                            // Check if we can spawn a new enemy based on respawn cooldown
+                            if (enemyPool.isRespawnReady()) {
+                                // Add a new enemy to maintain the population - spawn at random shape away from player
+                                EnemyTank newEnemy = enemyPool.acquireAtRandomShape(getShapes(), player.getPosition().x, player.getPosition().y);
+                                if (newEnemy != null) {
+                                    newEnemy.setTarget(player);
+                                    entities.add(newEnemy);
+                                }
+                            }
+                            
+                            player.gainExperience(100); // Reward for killing enemy
                         }
                         break;
                     }
@@ -201,8 +241,28 @@ public class GameWorld {
 
         // Update the shape pool
         shapePool.update(deltaTime);
+        
+        // Update the enemy pool
+        enemyPool.update(deltaTime);
+        
+        // Periodically spawn enemies if population is low and cooldown is ready
+        // This helps maintain enemy population over time
+        if (enemyPool.isRespawnReady() && enemyPool.getActiveCount() < 5) { // Maintain at least 5 enemies
+            spawnEnemyIfPossible();
+        }
     }
 
+    private void spawnEnemyIfPossible() {
+        // Only spawn a new enemy if respawn cooldown is ready and we're below max capacity
+        if (enemyPool.isRespawnReady() && enemyPool.getActiveCount() < enemyPool.getTotalCount()) {
+            EnemyTank newEnemy = enemyPool.acquireAtRandomShape(getShapes(), player.getPosition().x, player.getPosition().y);
+            if (newEnemy != null) {
+                newEnemy.setTarget(player);
+                entities.add(newEnemy);
+            }
+        }
+    }
+    
     private void checkPlayerShapeCollisions() {
         for (int i = entities.size() - 1; i >= 0; i--) {
             Entity entity = entities.get(i);
@@ -301,6 +361,12 @@ public class GameWorld {
 
         // Reset the shape pool as well
         this.shapePool = new ShapePool(50, 200); // Reinitialize the pool
+        
+        // Reset the enemy pool as well
+        this.enemyPool = new EnemyPool(10, 50, worldWidth, worldHeight); // Reinitialize the pool
+        
+        // Reset UI with new player
+        this.ui = new UI(player);
 
         createInitialShapes();
     }
@@ -411,4 +477,18 @@ public class GameWorld {
 
     public float getWorldWidth() { return worldWidth; }
     public float getWorldHeight() { return worldHeight; }
+    
+    public UI getUI() {
+        return ui;
+    }
+    
+    private List<com.finpro.frontend.game.entities.Shape> getShapes() {
+        List<com.finpro.frontend.game.entities.Shape> shapes = new ArrayList<>();
+        for (Entity entity : entities) {
+            if (entity instanceof com.finpro.frontend.game.entities.Shape) {
+                shapes.add((com.finpro.frontend.game.entities.Shape) entity);
+            }
+        }
+        return shapes;
+    }
 }

@@ -49,15 +49,19 @@ public class GameFacade {
         if (gameStateManager.getState() == GameStateManager.GameState.PLAYING) {
             // Render game world
             gameWorld.render(shapeRenderer);
-
-            // Render UI
-            // (UI rendering would be added here)
         }
     }
 
     public void handleInput(float mouseX, float mouseY) {
         if (gameStateManager.getState() == GameStateManager.GameState.PLAYING) {
             gameWorld.handleInput(mouseX, mouseY);
+        }
+    }
+    
+    public void handleUIInput() {
+        if (gameStateManager.getState() == GameStateManager.GameState.PLAYING) {
+            // Handle UI input in the game world
+            gameWorld.handleUIInput();
         }
     }
 
