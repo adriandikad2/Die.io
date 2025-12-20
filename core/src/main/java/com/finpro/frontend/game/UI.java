@@ -33,6 +33,11 @@ public class UI {
 
         // Render experience bar
         renderExperienceBar(shapeRenderer);
+        
+        // Render upgrade selection if pending
+        if (player.isUpgradeSelectionPending()) {
+            renderUpgradeSelection(shapeRenderer);
+        }
     }
 
     public void renderText() {
@@ -47,6 +52,73 @@ public class UI {
         // Render experience text
         renderExperienceText();
     }
+    
+    private void renderUpgradeSelection(ShapeRenderer shapeRenderer) {
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        
+        // Draw a semi-transparent overlay
+        shapeRenderer.setColor(new Color(0, 0, 0, 0.7f));
+        shapeRenderer.rect(0, 0, screenWidth, screenHeight);
+        
+        // Draw title
+        shapeRenderer.setColor(Color.WHITE);
+        drawText(shapeRenderer, "SELECT AN UPGRADE", screenWidth/2 - 80, screenHeight/2 + 100);
+        
+        // Draw upgrade options
+        float optionWidth = 200;
+        float optionHeight = 50;
+        float spacing = 20;
+        float startX = screenWidth/2 - optionWidth/2;
+        float startY = screenHeight/2 + 20;
+        
+        // Option 1: Health
+        shapeRenderer.setColor(Color.RED);
+        shapeRenderer.rect(startX, startY - optionHeight, optionWidth, optionHeight);
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.rectLine(startX, startY - optionHeight, startX + optionWidth, startY - optionHeight, 2);
+        shapeRenderer.rectLine(startX, startY, startX + optionWidth, startY, 2);
+        shapeRenderer.rectLine(startX, startY - optionHeight, startX, startY, 2);
+        shapeRenderer.rectLine(startX + optionWidth, startY - optionHeight, startX + optionWidth, startY, 2);
+        drawText(shapeRenderer, "Health (+10)", startX + 10, startY - 20);
+        
+        // Option 2: Damage
+        shapeRenderer.setColor(Color.YELLOW);
+        shapeRenderer.rect(startX, startY - 2*optionHeight - spacing, optionWidth, optionHeight);
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.rectLine(startX, startY - 2*optionHeight - spacing, startX + optionWidth, startY - 2*optionHeight - spacing, 2);
+        shapeRenderer.rectLine(startX, startY - optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
+        shapeRenderer.rectLine(startX, startY - 2*optionHeight - spacing, startX, startY - optionHeight - spacing, 2);
+        shapeRenderer.rectLine(startX + optionWidth, startY - 2*optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
+        drawText(shapeRenderer, "Damage (+10)", startX + 10, startY - optionHeight - spacing - 20);
+        
+        // Option 3: Speed
+        shapeRenderer.setColor(Color.BLUE);
+        shapeRenderer.rect(startX, startY - 3*optionHeight - 2*spacing, optionWidth, optionHeight);
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.rectLine(startX, startY - 3*optionHeight - 2*spacing, startX + optionWidth, startY - 3*optionHeight - 2*spacing, 2);
+        shapeRenderer.rectLine(startX, startY - 2*optionHeight - 2*spacing, startX + optionWidth, startY - 2*optionHeight - 2*spacing, 2);
+        shapeRenderer.rectLine(startX, startY - 3*optionHeight - 2*spacing, startX, startY - 2*optionHeight - 2*spacing, 2);
+        shapeRenderer.rectLine(startX + optionWidth, startY - 3*optionHeight - 2*spacing, startX + optionWidth, startY - 2*optionHeight - 2*spacing, 2);
+        drawText(shapeRenderer, "Speed (+10)", startX + 10, startY - 2*optionHeight - 2*spacing - 20);
+    }
+    
+    // Helper method to draw simple text using lines
+    private void drawText(ShapeRenderer shapeRenderer, String text, float x, float y) {
+        if (font != null && spriteBatch != null) {
+            // Use the bitmap font if available
+            font.setColor(Color.WHITE);
+            font.getData().setScale(1.0f);
+            spriteBatch.begin();
+            font.draw(spriteBatch, text, x, y);
+            spriteBatch.end();
+        } else {
+            // Fallback: draw simple representation using lines
+            // This would be implemented with line drawings for each character
+            // For now, we'll just skip drawing if no font is available
+        }
+    }
+    
 
     private void renderHealthBar(ShapeRenderer shapeRenderer) {
         float barWidth = 200;

@@ -13,6 +13,8 @@ import com.badlogic.gdx.math.Vector2;
 import com.finpro.frontend.game.GameWorld;
 import com.finpro.frontend.game.UI;
 import com.finpro.frontend.game.facade.GameFacade;
+import com.finpro.frontend.game.states.GameOverState;
+import com.finpro.frontend.game.states.PausedState;
 
 public class Main extends ApplicationAdapter {
     private ShapeRenderer shapeRenderer;
@@ -161,8 +163,8 @@ public class Main extends ApplicationAdapter {
         com.finpro.frontend.game.states.GameState currentState =
             gameFacade.getGameWorld().getGameStateController().getCurrentState();
 
-        if (currentState instanceof com.finpro.frontend.game.states.GameOverState ||
-            currentState instanceof com.finpro.frontend.game.states.PausedState) {
+        if (currentState instanceof GameOverState || currentState instanceof PausedState) {
+            // Don't process movement/shooting input during Game Over or Paused
             return;
         }
 
