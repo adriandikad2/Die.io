@@ -11,6 +11,11 @@ public class UI {
     private PlayerTank player;
     private BitmapFont font;
     private SpriteBatch spriteBatch;
+    // Positions for upgrade labels (calculated during ShapeRenderer pass, drawn during SpriteBatch pass)
+    private float upgradeTitleX, upgradeTitleY;
+    private float upgradeLabel1X, upgradeLabel1Y;
+    private float upgradeLabel2X, upgradeLabel2Y;
+    private float upgradeLabel3X, upgradeLabel3Y;
 
     public UI(PlayerTank player) {
         this.player = player;
@@ -52,7 +57,19 @@ public class UI {
         // Render experience text
         renderExperienceText();
         
-        // Render upgrade selection text if pending (handled in render method with shape renderer)
+        // Render upgrade selection text if pending (labels drawn here using sprite batch)
+        if (player.isUpgradeSelectionPending()) {
+            font.setColor(Color.WHITE);
+            font.getData().setScale(1.4f);
+            // Title
+            font.draw(spriteBatch, "SELECT AN UPGRADE", upgradeTitleX, upgradeTitleY);
+
+            // Option labels (slightly smaller)
+            font.getData().setScale(1.0f);
+            font.draw(spriteBatch, "Health Upgrade", upgradeLabel1X, upgradeLabel1Y);
+            font.draw(spriteBatch, "Damage Upgrade", upgradeLabel2X, upgradeLabel2Y);
+            font.draw(spriteBatch, "Speed Upgrade", upgradeLabel3X, upgradeLabel3Y);
+        }
     }
     
     private void renderUpgradeSelection(ShapeRenderer shapeRenderer) {
@@ -63,9 +80,11 @@ public class UI {
         shapeRenderer.setColor(new Color(0, 0, 0, 0.7f));
         shapeRenderer.rect(0, 0, screenWidth, screenHeight);
         
-        // Draw title
-        shapeRenderer.setColor(Color.WHITE);
-        drawText(shapeRenderer, "SELECT AN UPGRADE", screenWidth/2 - 80, screenHeight/2 + 100);
+    // Draw title background (text will be drawn in sprite batch pass)
+    shapeRenderer.setColor(Color.WHITE);
+    // store title position for sprite batch pass
+    upgradeTitleX = screenWidth/2 - 80;
+    upgradeTitleY = screenHeight/2 + 100;
         
         // Draw upgrade options
         float optionWidth = 200;
@@ -82,7 +101,9 @@ public class UI {
         shapeRenderer.rectLine(startX, startY, startX + optionWidth, startY, 2);
         shapeRenderer.rectLine(startX, startY - optionHeight, startX, startY, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - optionHeight, startX + optionWidth, startY, 2);
-        drawText(shapeRenderer, "Health (+10)", startX + 10, startY - 20);
+    // Store label position for Health option (draw later in spriteBatch pass)
+    upgradeLabel1X = startX + 10;
+    upgradeLabel1Y = startY - 20;
         
         // Option 2: Damage
         shapeRenderer.setColor(Color.YELLOW);
@@ -92,7 +113,9 @@ public class UI {
         shapeRenderer.rectLine(startX, startY - optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
         shapeRenderer.rectLine(startX, startY - 2*optionHeight - spacing, startX, startY - optionHeight - spacing, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - 2*optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
-        drawText(shapeRenderer, "Damage (+10)", startX + 10, startY - optionHeight - spacing - 20);
+    // Store label position for Damage option
+    upgradeLabel2X = startX + 10;
+    upgradeLabel2Y = startY - optionHeight - spacing - 20;
         
         // Option 3: Speed
         shapeRenderer.setColor(Color.BLUE);
@@ -102,23 +125,16 @@ public class UI {
         shapeRenderer.rectLine(startX, startY - 2*optionHeight - 2*spacing, startX + optionWidth, startY - 2*optionHeight - 2*spacing, 2);
         shapeRenderer.rectLine(startX, startY - 3*optionHeight - 2*spacing, startX, startY - 2*optionHeight - 2*spacing, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - 3*optionHeight - 2*spacing, startX + optionWidth, startY - 2*optionHeight - 2*spacing, 2);
-        drawText(shapeRenderer, "Speed (+10)", startX + 10, startY - 2*optionHeight - 2*spacing - 20);
+        // Store label position for Speed option
+        upgradeLabel3X = startX + 10;
+        upgradeLabel3Y = startY - 2*optionHeight - 2*spacing - 20;
     }
     
-    // Helper method to draw simple text using lines
+    // Helper method kept for compatibility; actual text drawing for upgrade UI
+    // is performed in renderText() to avoid mixing ShapeRenderer.begin() and
+    // SpriteBatch.begin() calls.
     private void drawText(ShapeRenderer shapeRenderer, String text, float x, float y) {
-        if (font != null && spriteBatch != null) {
-            // Use the bitmap font if available
-            font.setColor(Color.WHITE);
-            font.getData().setScale(1.0f);
-            spriteBatch.begin();
-            font.draw(spriteBatch, text, x, y);
-            spriteBatch.end();
-        } else {
-            // Fallback: draw simple representation using lines
-            // This would be implemented with line drawings for each character
-            // For now, we'll just skip drawing if no font is available
-        }
+        // Intentionally left blank. Use font + spriteBatch in renderText().
     }
     
 
