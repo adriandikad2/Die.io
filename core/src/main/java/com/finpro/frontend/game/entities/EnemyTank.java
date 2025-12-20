@@ -46,7 +46,6 @@ public class EnemyTank extends Tank {
 
     @Override
     public void render(ShapeRenderer shapeRenderer) {
-        // Call parent render (draw tank body and barrels)
         super.render(shapeRenderer);
 
         // ===== DRAW HEALTH BAR =====
@@ -59,80 +58,54 @@ public class EnemyTank extends Tank {
         float barX = getPosition().x - barWidth / 2;
         float barY = getPosition().y + getRadius() + 10f;
 
-        // Background (dark red)
         shapeRenderer.setColor(0.3f, 0.1f, 0.1f, 0.8f);
         shapeRenderer.rect(barX, barY, barWidth, barHeight);
 
-        // Health portion
         if (healthPercent > 0.5f) {
-            shapeRenderer.setColor(0.2f, 0.8f, 0.2f, 1f); // Green
+            shapeRenderer.setColor(0.2f, 0.8f, 0.2f, 1f);
         } else if (healthPercent > 0.25f) {
-            shapeRenderer.setColor(0.9f, 0.9f, 0.2f, 1f); // Yellow
+            shapeRenderer.setColor(0.9f, 0.9f, 0.2f, 1f);
         } else {
-            shapeRenderer.setColor(0.9f, 0.2f, 0.2f, 1f); // Red
+            shapeRenderer.setColor(0.9f, 0.2f, 0.2f, 1f);
         }
         shapeRenderer.rect(barX, barY, barWidth * healthPercent, barHeight);
 
-        // Border
         shapeRenderer.setColor(1f, 1f, 1f, 1f);
         shapeRenderer.rectLine(barX, barY, barX + barWidth, barY, 1);
         shapeRenderer.rectLine(barX, barY + barHeight, barX + barWidth, barY + barHeight, 1);
         shapeRenderer.rectLine(barX, barY, barX, barY + barHeight, 1);
         shapeRenderer.rectLine(barX + barWidth, barY, barX + barWidth, barY + barHeight, 1);
 
-        // ===== DRAW STATE INDICATOR (BIGGER & MORE VISIBLE) =====
-        float indicatorRadius = 5f;  // ← BIGGER!  (dari 3f jadi 5f)
-        float indicatorX = getPosition().x;
-        float indicatorY = getPosition().y + getRadius() + 20f;  // ← Higher position
+        // ===== TEST:  DRAW STATE AS RECTANGLE (easier to see) =====
+        float stateBoxWidth = 10f;
+        float stateBoxHeight = 10f;
+        float stateBoxX = getPosition().x - stateBoxWidth / 2;
+        float stateBoxY = getPosition().y + getRadius() + 20f;
 
-        // Color based on state (BRIGHTER COLORS)
-        float r, g, b;
+        // Choose color based on state
         switch (currentState) {
             case IDLE:
-                r = 0.7f; g = 0.7f; b = 0.7f; // Lighter Gray
+                shapeRenderer.setColor(0.7f, 0.7f, 0.7f, 1f); // GRAY
                 break;
             case WANDERING:
-                r = 0.2f; g = 0.6f; b = 1.0f; // Bright Blue
+                shapeRenderer.setColor(0.3f, 0.6f, 1.0f, 1f); // BLUE
                 break;
             case ATTACKING:
-                r = 1.0f; g = 0.5f; b = 0.0f; // Bright Orange
+                shapeRenderer.setColor(1.0f, 0.3f, 0.1f, 1f); // RED-ORANGE
                 break;
             default:
-                r = 1.0f; g = 1.0f; b = 1.0f; // White
+                shapeRenderer. setColor(1.0f, 1.0f, 1.0f, 1f); // WHITE
         }
 
-        // Draw filled circle (state indicator) - USE FILLED CIRCLES
-        shapeRenderer.setColor(r, g, b, 1f);
-        // Draw multiple circles to create filled effect
-        for (float rad = 0.5f; rad <= indicatorRadius; rad += 0.5f) {
-            shapeRenderer.circle(indicatorX, indicatorY, rad, 12);  // 12 segments for smoother circle
-        }
+        // Draw filled rectangle
+        shapeRenderer.rect(stateBoxX, stateBoxY, stateBoxWidth, stateBoxHeight);
 
-        // Draw THICK white border around indicator
+        // White border
         shapeRenderer.setColor(1f, 1f, 1f, 1f);
-        shapeRenderer.circle(indicatorX, indicatorY, indicatorRadius, 16);  // Outer border
-        shapeRenderer.circle(indicatorX, indicatorY, indicatorRadius - 0.5f, 16);  // Inner border (thicker)
-
-        // DEBUG: Draw text indicator above (using rectangles)
-        // This will show state as colored bars
-        float debugBarY = indicatorY + 10f;
-        switch (currentState) {
-            case IDLE:
-                // Draw short bar for IDLE
-                shapeRenderer.setColor(0.7f, 0.7f, 0.7f, 1f);
-                shapeRenderer.rect(indicatorX - 5, debugBarY, 10, 3);
-                break;
-            case WANDERING:
-                // Draw medium bar for WANDERING
-                shapeRenderer.setColor(0.2f, 0.6f, 1.0f, 1f);
-                shapeRenderer.rect(indicatorX - 7, debugBarY, 14, 3);
-                break;
-            case ATTACKING:
-                // Draw long bar for ATTACKING
-                shapeRenderer.setColor(1.0f, 0.5f, 0.0f, 1f);
-                shapeRenderer.rect(indicatorX - 10, debugBarY, 20, 3);
-                break;
-        }
+        shapeRenderer.rectLine(stateBoxX, stateBoxY, stateBoxX + stateBoxWidth, stateBoxY, 1);
+        shapeRenderer.rectLine(stateBoxX, stateBoxY + stateBoxHeight, stateBoxX + stateBoxWidth, stateBoxY + stateBoxHeight, 1);
+        shapeRenderer.rectLine(stateBoxX, stateBoxY, stateBoxX, stateBoxY + stateBoxHeight, 1);
+        shapeRenderer. rectLine(stateBoxX + stateBoxWidth, stateBoxY, stateBoxX + stateBoxWidth, stateBoxY + stateBoxHeight, 1);
     }
 
     private void drawStateIndicator(ShapeRenderer shapeRenderer) {
