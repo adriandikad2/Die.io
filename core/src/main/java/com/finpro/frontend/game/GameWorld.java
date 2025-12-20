@@ -321,14 +321,14 @@ public class GameWorld {
         float angle = (float) Math.toRadians(tank.getRotation());
         Vector2 direction = new Vector2((float)Math.cos(angle), (float)Math.sin(angle));
 
-        // Create single bullet for enemy
         Bullet bullet = new Bullet(
             tank.getPosition().x + direction.x * tank.getRadius(),
             tank.getPosition().y + direction.y * tank.getRadius(),
             direction,
             300f,  // speed
             3f,    // radius
-            25f    // damage
+            25f,   // damage
+            Bullet.BulletOwner.ENEMY
         );
 
         bullets.add(bullet);
@@ -365,6 +365,9 @@ public class GameWorld {
         }
 
         if (newBullets != null) {
+            for (Bullet bullet : newBullets) {
+                // Bullets from ProjectilePatterns already have PLAYER owner by default
+            }
             bullets.addAll(newBullets);
         }
     }

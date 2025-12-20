@@ -82,28 +82,48 @@ public class Tank extends Entity {
 
     @Override
     public void render(ShapeRenderer shapeRenderer) {
-        // Draw tank body as filled circle
+        // Render tank body
         shapeRenderer.setColor(color);
-        // Draw filled circle by drawing multiple concentric circles
-        for (float r = 1; r <= radius; r += 1) {
-            shapeRenderer.circle(position.x, position.y, r);
-        }
+        shapeRenderer. circle(position.x, position. y, radius);
 
-        // Draw barrels
-        shapeRenderer.setColor(Color.GRAY);
-        for (Barrel barrel : barrels) {
-            // Calculate barrel position based on tank rotation
-            float barrelX = position.x + (float)(barrel.offsetX * Math.cos(Math.toRadians(this.rotation)) -
-                        barrel.offsetY * Math.sin(Math.toRadians(this.rotation)));
-            float barrelY = position.y + (float)(barrel.offsetX * Math.sin(Math.toRadians(this.rotation)) +
-                        barrel.offsetY * Math.cos(Math.toRadians(this.rotation)));
+        // Render all barrels with upgraded design
+        for (Barrel barrel :  barrels) {
+            float angleRad = (float) Math.toRadians(rotation + barrel.angleOffset);
+            float cos = (float) Math.cos(angleRad);
+            float sin = (float) Math.sin(angleRad);
 
-            // Calculate end point of barrel
-            float endX = barrelX + barrel.length * (float)Math.cos(Math.toRadians(this.rotation + barrel.rotation));
-            float endY = barrelY + barrel.length * (float)Math.sin(Math.toRadians(this.rotation + barrel.rotation));
+            float baseX = position.x + barrel.offsetX * cos - barrel. offsetY * sin;
+            float baseY = position.y + barrel.offsetX * sin + barrel. offsetY * cos;
+            float tipX = baseX + barrel.length * cos;
+            float tipY = baseY + barrel.length * sin;
 
-            // Draw barrel as a thick rectangle for better visual
-            drawBarrelRect(shapeRenderer, barrelX, barrelY, endX, endY, barrel.width);
+            // Tapered barrel
+            float baseWidth = barrel.width;
+            float tipWidth = barrel.width * 0.6f;
+            float perpX = -sin;
+            float perpY = cos;
+
+            float base1X = baseX + perpX * baseWidth / 2;
+            float base1Y = baseY + perpY * baseWidth / 2;
+            float base2X = baseX - perpX * baseWidth / 2;
+            float base2Y = baseY - perpY * baseWidth / 2;
+            float tip1X = tipX + perpX * tipWidth / 2;
+            float tip1Y = tipY + perpY * tipWidth / 2;
+            float tip2X = tipX - perpX * tipWidth / 2;
+            float tip2Y = tipY - perpY * tipWidth / 2;
+
+            // Barrel body
+            shapeRenderer.setColor(0.3f, 0.3f, 0.3f, 1f);
+            shapeRenderer. triangle(base1X, base1Y, base2X, base2Y, tip1X, tip1Y);
+            shapeRenderer.triangle(base2X, base2Y, tip2X, tip2Y, tip1X, tip1Y);
+
+            // Highlight
+            shapeRenderer.setColor(0.5f, 0.5f, 0.5f, 1f);
+            shapeRenderer.rectLine(base1X, base1Y, tip1X, tip1Y, 1f);
+
+            // Muzzle
+            shapeRenderer. setColor(0.15f, 0.15f, 0.15f, 1f);
+            shapeRenderer.circle(tipX, tipY, tipWidth * 0.4f);
         }
     }
 
@@ -134,6 +154,7 @@ public class Tank extends Entity {
         float offsetX, offsetY;  // Position relative to tank center
         float rotation;          // Rotation relative to tank
         float length, width;
+        public float angleOffset;
 
         Barrel(float offsetX, float offsetY, float rotation, float length, float width) {
             this.offsetX = offsetX;
@@ -141,6 +162,7 @@ public class Tank extends Entity {
             this.rotation = rotation;
             this.length = length;
             this.width = width;
+            this. angleOffset = angleOffset;
         }
     }
 
