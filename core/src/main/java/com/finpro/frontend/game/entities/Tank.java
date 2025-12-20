@@ -230,4 +230,8 @@ public class Tank extends Entity {
     public void setBarrelCooldown(float cooldown) {
         this.barrelCooldown = cooldown;
     }
+    
+    protected void setRadius(float radius) {
+        this.radius = radius;
+    }
 }

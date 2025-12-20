@@ -100,9 +100,16 @@ public class GameWorld {
     }
 
     public void update(float deltaTime) {
+        // Check if player has a pending upgrade selection - if so, pause game logic updates
+        if (player.isUpgradeSelectionPending()) {
+            // Only update the player's state to allow for visual updates during selection
+            player.update(deltaTime);
+            return;
+        }
+        
         gameStateController.update(deltaTime);
     }
-
+    
     public void updateGameLogic(float deltaTime) {
         for (Entity entity : entities) {
             entity.update(deltaTime);

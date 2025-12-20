@@ -135,6 +135,22 @@ public class Main extends ApplicationAdapter {
             return;
         }
 
+        // Check if player has an upgrade selection pending
+        PlayerTank player = gameFacade.getGameWorld().getPlayer();
+        if (player.isUpgradeSelectionPending()) {
+            // Handle keyboard input for upgrade selection
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1) || Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
+                player.selectUpgrade(0); // Health upgrade
+            } else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2) || Gdx.input.isKeyJustPressed(Input.Keys.W)) {
+                player.selectUpgrade(1); // Damage upgrade
+            } else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3) || Gdx.input.isKeyJustPressed(Input.Keys.E)) {
+                player.selectUpgrade(2); // Speed upgrade
+            }
+            
+            // Skip other input handling while upgrade selection is active
+            return;
+        }
+
         // Handle mouse input for movement and shooting
         if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
             if (! mousePressed) {
@@ -156,12 +172,29 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) movement.x += 1;
         if (movement.len2() > 0) {
             movement.nor();
-            Command moveCommand = new MoveCommand(playerTank, movement);
+            Command moveCommand = new MoveCommand(gameFacade.getGameWorld().getPlayer(), movement);
             inputHandler.setCommand(moveCommand);
         }
 
         gameFacade.getGameWorld().getPlayer().move(movement, Gdx.graphics.getDeltaTime());
         gameFacade.handleInput(mousePos.x, mousePos.y);
+        
+        // Handle mouse click for upgrade selection if an upgrade is pending
+        if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+            if (!mousePressed) {
+                PlayerTank currentPlayer = gameFacade.getGameWorld().getPlayer();
+                if (currentPlayer.isUpgradeSelectionPending()) {
+                    // Check which upgrade option was clicked
+                    int upgradeOption = ui.getClickedUpgradeOption(Gdx.input.getX(), Gdx.input.getY());
+                    if (upgradeOption != -1) {
+                        currentPlayer.selectUpgrade(upgradeOption);
+                    }
+                }
+                mousePressed = true;
+            }
+        } else {
+            mousePressed = false;
+        }
     }
 
     private void updateCamera() {

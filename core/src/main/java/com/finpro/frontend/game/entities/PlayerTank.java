@@ -55,36 +55,66 @@ public class PlayerTank extends Tank {
         }
     }
     
+    private boolean upgradeSelectionPending = false;
+    private int selectedUpgradeOption = -1; // 0=health, 1=damage, 2=speed
+
     private void levelUp() {
         level++;
         experience -= experienceToNextLevel; // Remove used experience
         experienceToNextLevel = (float) (100 * Math.pow(1.2, level - 1)); // Exponential growth
         
-        // Improve stats
-        setMaxHealth(getMaxHealth() + 10);
-        setCurrentHealth(getMaxHealth()); // Heal to full on level up
+        // Set flag to indicate that an upgrade selection is needed
+        upgradeSelectionPending = true;
         
-        // Apply a simple upgrade selection: alternate between damage and fire-rate upgrades
-        if (level % 2 == 0) {
-            upgradeFireRate();
-        } else {
-            upgradeDamage();
+        // Heal to full on level up
+        setCurrentHealth(getMaxHealth());
+    }
+    
+    public void selectUpgrade(int option) {
+        if (!upgradeSelectionPending) return;
+        
+        switch (option) {
+            case 0: // Health upgrade
+                upgradeHealth();
+                break;
+            case 1: // Damage upgrade
+                upgradeDamage();
+                break;
+            case 2: // Speed upgrade
+                upgradeSpeed();
+                break;
         }
+        
+        upgradeSelectionPending = false;
+        selectedUpgradeOption = option;
+    }
+    
+    public void applySelectedUpgrade() {
+        if (selectedUpgradeOption != -1) {
+            selectUpgrade(selectedUpgradeOption);
+            selectedUpgradeOption = -1; // Reset
+        }
+    }
+    
+    public boolean isUpgradeSelectionPending() {
+        return upgradeSelectionPending;
     }
     
     public void upgradeSpeed() {
         speedUpgrade++;
-        // Update actual speed based on upgrades
+        // Update actual speed based on upgrades - each upgrade adds +10 to speed
     }
     
     public void upgradeHealth() {
         healthUpgrade++;
-        // Update actual health based on upgrades
+        // Update actual health based on upgrades - each upgrade adds +10 to max health
+        setMaxHealth(getMaxHealth() + 10);
+        setCurrentHealth(getHealth() + 10); // Also heal by 10 HP
     }
     
     public void upgradeDamage() {
         damageUpgrade++;
-        // Increase bullet damage
+        // Increase bullet damage - each upgrade adds +10 to damage
     }
     
     public void upgradeFireRate() {
@@ -106,6 +136,8 @@ public class PlayerTank extends Tank {
     public float getExperience() { return experience; }
     public float getExperienceToNextLevel() { return experienceToNextLevel; }
     
+    
+    
     // Additional getters/setters
     public void setCurrentHealth(float health) {
         // Use Tank implementation to actually update health
@@ -113,7 +145,7 @@ public class PlayerTank extends Tank {
     }
     
     public float getMaxHealth() {
-        return super.getMaxHealth() + (healthUpgrade * 5); // Each upgrade adds 5 max health
+        return super.getMaxHealth() + (healthUpgrade * 10); // Each upgrade adds 10 max health
     }
     
     public float getSpeed() {
@@ -156,7 +188,7 @@ public class PlayerTank extends Tank {
             case SMASHER:
                 // Larger body that grows as it consumes shapes
                 // Increase radius
-                setRadius(30f);
+                super.setRadius(30f);
                 break;
             case ASSASSIN:
                 // Long, narrow barrel for long range
@@ -170,8 +202,4 @@ public class PlayerTank extends Tank {
         }
     }
     
-    private void setRadius(float radius) {
-        // This would require making radius field accessible in Entity class
-        // For now, we'll just note that this is where radius would be changed
-    }
 }
