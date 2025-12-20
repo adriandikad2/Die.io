@@ -13,6 +13,8 @@ import com.badlogic.gdx.math.Vector2;
 import com.finpro.frontend.game.GameWorld;
 import com.finpro.frontend.game.UI;
 import com.finpro.frontend.game.facade.GameFacade;
+import com.finpro.frontend.game.states.GameOverState;
+import com.finpro.frontend.game.states.PausedState;
 
 public class Main extends ApplicationAdapter {
     private ShapeRenderer shapeRenderer;
