@@ -12,7 +12,10 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.finpro.frontend.game.GameWorld;
 import com.finpro.frontend.game.UI;
+import com.finpro.frontend.game.commands.*;
+import com.finpro.frontend.game.entities.PlayerTank;
 import com.finpro.frontend.game.facade.GameFacade;
+import com.finpro.frontend.game.input.InputHandler;
 import com.finpro.frontend.game.states.GameState;
 import com.finpro.frontend.game.states.GameStateType;
 import com.finpro.frontend.game.states.GameState;
@@ -27,6 +30,10 @@ public class Main extends ApplicationAdapter {
     private OrthographicCamera camera;
     private UI ui;
     private boolean mousePressed;
+
+    // Jon - MoveCommand Integration
+    private PlayerTank playerTank;
+    private InputHandler inputHandler;
 
     @Override
     public void create() {
@@ -49,6 +56,10 @@ public class Main extends ApplicationAdapter {
         // Demo h3h3
         gameFacade.startServer();
 
+        // Jon - Input handler untuk command pattern
+        inputHandler = new InputHandler();
+        playerTank = new PlayerTank(0, 0);
+
         // Set up camera
         camera = new OrthographicCamera();
         float viewportWidth = 800f;
@@ -60,11 +71,13 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void render() {
-        // Handle input
+        float deltaTime = Gdx.graphics.getDeltaTime();
+
+        // Jon - Updated untuk command pattern
         handleInput();
+        inputHandler.handle(deltaTime);
 
         // Update game using facade
-        float deltaTime = Gdx.graphics.getDeltaTime();
         gameFacade.update(deltaTime);
 
         // Update UI reference if player changed (after reset)
@@ -135,22 +148,16 @@ public class Main extends ApplicationAdapter {
         Vector3 mousePos = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
         camera.unproject(mousePos);
 
-        Vector2 movement = new Vector2(0, 0);
-        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) {
-            movement.y += 1;
-        }
-        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) {
-            movement.y -= 1;
-        }
-        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
-            movement.x -= 1;
-        }
-        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
-            movement.x += 1;
-        }
-
+        // Jon - Updated Movements
+        Vector2 movement = new Vector2();
+        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) movement.y += 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) movement.y -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) movement.x -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) movement.x += 1;
         if (movement.len2() > 0) {
             movement.nor();
+            Command moveCommand = new MoveCommand(playerTank, movement);
+            inputHandler.setCommand(moveCommand);
         }
 
         gameFacade.getGameWorld().getPlayer().move(movement, Gdx.graphics.getDeltaTime());
