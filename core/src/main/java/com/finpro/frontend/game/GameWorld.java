@@ -49,7 +49,7 @@ public class GameWorld {
     }
 
     private void createInitialShapes() {
-        int numShapes = 50;
+        int numShapes = 10;
 
         for (int i = 0; i < numShapes; i++) {
             float x = random.nextFloat() * worldWidth;
@@ -59,7 +59,7 @@ public class GameWorld {
             float playerY = worldHeight / 2;
             float distanceToPlayer = (float) Math.sqrt(Math.pow(x - playerX, 2) + Math.pow(y - playerY, 2));
 
-            if (distanceToPlayer > 300) {
+            if (distanceToPlayer > 500) {
                 float radius = 20 + random.nextFloat() * 30;
                 int sides = 3 + random.nextInt(6);
 
@@ -79,6 +79,24 @@ public class GameWorld {
                 i--;
             }
         }
+
+        int numEnemies = 5;
+        for (int i = 0; i < numEnemies; i++) {
+            float x = random.nextFloat() * worldWidth;
+            float y = random.nextFloat() * worldHeight;
+
+            float playerX = worldWidth / 2;
+            float playerY = worldHeight / 2;
+            float distanceToPlayer = (float) Math.sqrt(Math.pow(x - playerX, 2) + Math.pow(y - playerY, 2));
+
+            if (distanceToPlayer > 400) {
+                EnemyTank enemy = new EnemyTank(x, y, worldWidth, worldHeight);
+                enemy.setTarget(player);
+                entities.add(enemy);
+            } else {
+                i--;
+            }
+        }
     }
 
     public void update(float deltaTime) {
@@ -88,6 +106,13 @@ public class GameWorld {
     public void updateGameLogic(float deltaTime) {
         for (Entity entity : entities) {
             entity.update(deltaTime);
+
+            if (entity instanceof EnemyTank enemy) {
+                if (enemy.getCurrentState() == EnemyTank.EnemyAIState.ATTACKING && enemy.canShoot()) {
+                    createBulletFromEntity(enemy);
+                    enemy.resetCooldown();
+                }
+            }
         }
 
         for (int i = bullets.size() - 1; i >= 0; i--) {
@@ -131,6 +156,31 @@ public class GameWorld {
                             player.gainExperience(points);
                         }
 
+                        break;
+                    }
+                }
+
+                if (entity instanceof PlayerTank && entity == player) {
+                    if (CollisionDetector.checkCollision(bullet, entity)) {
+                        player.setCurrentHealth(player.getHealth() - 10);  // Damage from enemy
+                        createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 8f, Color.RED);
+                        bullets.remove(i);
+                        break;
+                    }
+                }
+
+                if (entity instanceof EnemyTank enemy) {
+                    if (CollisionDetector.checkCollision(bullet, entity)) {
+                        enemy.setCurrentHealth(enemy.getHealth() - 25);  // Damage to enemy
+                        createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 8f, Color.ORANGE);
+                        bullets.remove(i);
+
+                        // Remove enemy if dead
+                        if (enemy.getHealth() <= 0) {
+                            createExplosionEffect(enemy.getPosition().x, enemy.getPosition().y, enemy.getRadius() * 2, Color.RED);
+                            entities. remove(j);
+                            player.gainExperience(100);  // Reward for killing enemy
+                        }
                         break;
                     }
                 }
@@ -203,7 +253,7 @@ public class GameWorld {
         // Calculate points based on shape size and complexity
         float basePoints = shape.getRadius(); // Base points on radius
         float complexityBonus = shape.getSides() * 2; // Bonus for more complex shapes (3-8 sides)
-        
+
         return basePoints + complexityBonus;
     }
 
@@ -262,6 +312,26 @@ public class GameWorld {
         }
     }
 
+    public void createBulletFromEntity(Entity shooter) {
+        if (!(shooter instanceof Tank)) return;
+
+        Tank tank = (Tank) shooter;
+        float angle = (float) Math.toRadians(tank.getRotation());
+        Vector2 direction = new Vector2((float)Math.cos(angle), (float)Math.sin(angle));
+
+        // Create single bullet for enemy
+        Bullet bullet = new Bullet(
+            tank.getPosition().x + direction.x * tank.getRadius(),
+            tank.getPosition().y + direction.y * tank.getRadius(),
+            direction,
+            300f,  // speed
+            3f,    // radius
+            25f    // damage
+        );
+
+        bullets.add(bullet);
+    }
+
     private void createBulletFromPlayer() {
         float angle = (float) Math.toRadians(player.getRotation());
         Vector2 direction = new Vector2((float)Math.cos(angle), (float)Math.sin(angle));
@@ -270,32 +340,25 @@ public class GameWorld {
 
         switch (player.getTankType()) {
             case BASIC:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 300f, 3f);
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(player, direction, 300f, 3f);
                 break;
             case FLANK_GUARD:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSpreadPattern(
-                    player, direction, 300f, 3f, 3);
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSpreadPattern(player, direction, 300f, 3f, 3);
                 break;
             case TRAPPER:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createTrapPattern(
-                    player, direction, 100f, 5f);
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createTrapPattern(player, direction, 100f, 5f);
                 break;
             case SMASHER:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 250f, 5f);
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(player, direction, 250f, 5f);
                 break;
             case ASSASSIN:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 400f, 2f);
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(player, direction, 400f, 2f);
                 break;
             case DESTROYER:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createBurstPattern(
-                    player, direction, 300f, 3f, 5);
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createBurstPattern(player, direction, 300f, 3f, 5);
                 break;
             default:
-                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(
-                    player, direction, 300f, 3f);
+                newBullets = com.finpro.frontend.game.projectile.ProjectilePatterns.createSingleBullet(player, direction, 300f, 3f);
                 break;
         }
 
