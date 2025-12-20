@@ -5,22 +5,14 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.math.Vector3;
 import com.finpro.frontend.game.GameWorld;
 import com.finpro.frontend.game.UI;
-import com.finpro.frontend.game.commands.*;
-import com.finpro.frontend.game.entities.PlayerTank;
 import com.finpro.frontend.game.facade.GameFacade;
-import com.finpro.frontend.game.input.InputHandler;
-import com.finpro.frontend.game.states.GameState;
-import com.finpro.frontend.game.states.GameStateType;
-import com.finpro.frontend.game.states.GameState;
-import com.finpro.frontend.game.states.GameOverState;
-import com.finpro.frontend.game.states.PausedState;
 
 public class Main extends ApplicationAdapter {
     private ShapeRenderer shapeRenderer;
@@ -29,11 +21,10 @@ public class Main extends ApplicationAdapter {
     private GameFacade gameFacade;
     private OrthographicCamera camera;
     private UI ui;
-    private boolean mousePressed;
+    private boolean mousePressed = false;
 
-    // Jon - MoveCommand Integration
-    private PlayerTank playerTank;
-    private InputHandler inputHandler;
+    // ✅ ADD:  Vignette texture
+    private Texture vignetteTexture;
 
     @Override
     public void create() {
@@ -41,6 +32,9 @@ public class Main extends ApplicationAdapter {
         spriteBatch = new SpriteBatch();
         font = new BitmapFont();
         font.getData().setScale(2f);
+
+        // ✅ Load vignette texture
+        vignetteTexture = new Texture(Gdx.files.internal("Vignette.png"));
 
         // Initialize the game facade
         gameFacade = new GameFacade();
@@ -52,37 +46,31 @@ public class Main extends ApplicationAdapter {
 
         // Create UI using the facade
         ui = new UI(gameFacade.getGameWorld().getPlayer());
+        ui.setFont(font);
+        ui.setSpriteBatch(spriteBatch);
 
-        // Demo h3h3
+        // Demo
         gameFacade.startServer();
-
-        // Jon - Input handler untuk command pattern
-        inputHandler = new InputHandler();
-        playerTank = new PlayerTank(0, 0);
 
         // Set up camera
         camera = new OrthographicCamera();
-        float viewportWidth = 800f;
-        float viewportHeight = 600f;
-        camera.setToOrtho(false, viewportWidth, viewportHeight);
-
-        mousePressed = false;
+        camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
 
     @Override
     public void render() {
-        float deltaTime = Gdx.graphics.getDeltaTime();
-
-        // Jon - Updated untuk command pattern
+        // Handle input
         handleInput();
-        inputHandler.handle(deltaTime);
 
         // Update game using facade
+        float deltaTime = Gdx.graphics.getDeltaTime();
         gameFacade.update(deltaTime);
 
         // Update UI reference if player changed (after reset)
         if (ui == null || ui.getPlayer() != gameFacade.getGameWorld().getPlayer()) {
             ui = new UI(gameFacade.getGameWorld().getPlayer());
+            ui.setFont(font);
+            ui.setSpriteBatch(spriteBatch);
         }
 
         // Update camera to follow player
@@ -105,15 +93,37 @@ public class Main extends ApplicationAdapter {
         gameFacade.getGameWorld().renderText();
         spriteBatch.end();
 
-        // Render UI
+        // ✅ Switch to screen coordinates
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+
+        // ✅ Render vignette (using texture)
+        spriteBatch.setProjectionMatrix(camera.combined);
+        spriteBatch.begin();
+        renderVignette();
+        spriteBatch.end();
+
+        // Render UI (shapes)
         shapeRenderer.setProjectionMatrix(camera.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         ui.render(shapeRenderer);
         shapeRenderer.end();
 
+        // Render UI text (numbers)
+        spriteBatch.begin();
+        ui.renderText();
+        spriteBatch.end();
+
         // Switch back to world coordinates
         updateCamera();
+    }
+
+    // ✅ NEW METHOD: Render vignette using texture
+    private void renderVignette() {
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+
+        // Draw vignette texture stretched to full screen
+        spriteBatch.draw(vignetteTexture, 0, 0, screenWidth, screenHeight);
     }
 
     @Override
@@ -124,14 +134,20 @@ public class Main extends ApplicationAdapter {
         shapeRenderer.dispose();
         spriteBatch.dispose();
         font.dispose();
+
+        // ✅ Dispose vignette texture
+        if (vignetteTexture != null) {
+            vignetteTexture.dispose();
+        }
     }
 
     private void handleInput() {
-        // CHECK IF GAME IS OVER OR PAUSED - BLOCK INPUT
-        GameState currentState = gameFacade.getGameWorld().getGameStateController().getCurrentState();
+        // Check if game is over or paused - block input
+        com.finpro.frontend.game.states.GameState currentState =
+            gameFacade.getGameWorld().getGameStateController().getCurrentState();
 
-        if (currentState instanceof GameOverState || currentState instanceof PausedState) {
-            // Don't process movement/shooting input during Game Over or Paused
+        if (currentState instanceof com.finpro.frontend.game.states.GameOverState ||
+            currentState instanceof com.finpro.frontend.game.states.PausedState) {
             return;
         }
 
@@ -145,55 +161,56 @@ public class Main extends ApplicationAdapter {
             mousePressed = false;
         }
 
-        Vector3 mousePos = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
-        camera.unproject(mousePos);
+        // Handle mouse position for aiming
+        float mouseX = Gdx.input.getX();
+        float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
-        // Jon - Updated Movements
-        Vector2 movement = new Vector2();
-        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) movement.y += 1;
-        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) movement.y -= 1;
-        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) movement.x -= 1;
-        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) movement.x += 1;
-        if (movement.len2() > 0) {
-            movement.nor();
-            Command moveCommand = new MoveCommand(playerTank, movement);
-            inputHandler.setCommand(moveCommand);
+        // Convert screen coordinates to world coordinates
+        Vector2 worldMouse = new Vector2(mouseX, mouseY);
+        camera.unproject(new com.badlogic.gdx.math.Vector3(mouseX, Gdx.input.getY(), 0));
+        worldMouse.set(camera.position.x + (mouseX - Gdx.graphics.getWidth() / 2),
+            camera.position.y + (mouseY - Gdx.graphics.getHeight() / 2));
+
+        gameFacade.handleInput(worldMouse.x, worldMouse.y);
+
+        // Handle WASD movement
+        float moveX = 0, moveY = 0;
+        if (Gdx.input.isKeyPressed(Input.Keys.W)) moveY += 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.S)) moveY -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.A)) moveX -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.D)) moveX += 1;
+
+        if (moveX != 0 || moveY != 0) {
+            gameFacade.move(moveX, moveY);
         }
-
-        gameFacade.getGameWorld().getPlayer().move(movement, Gdx.graphics.getDeltaTime());
-        gameFacade.handleInput(mousePos.x, mousePos.y);
     }
 
     private void updateCamera() {
-        Vector2 playerPos = gameFacade.getGameWorld().getPlayer().getPosition();
-        camera.position.set(playerPos.x, playerPos.y, 0);
-        camera.zoom = 0.5f;
-        camera.update();
+        com.finpro.frontend.game.entities.PlayerTank player = gameFacade.getGameWorld().getPlayer();
+        if (player != null) {
+            camera.position.set(player.getPosition().x, player.getPosition().y, 0);
+            camera.update();
+        }
     }
 
     @Override
     public void resize(int width, int height) {
-        float viewportWidth = 800f;
-        float viewportHeight = 600f;
-        camera.setToOrtho(false, viewportWidth, viewportHeight);
-        camera.update();
+        camera.setToOrtho(false, width, height);
     }
 
     private void renderGridBackground(ShapeRenderer shapeRenderer) {
-        shapeRenderer.setColor(0.85f, 0.85f, 0.85f, 1f);
-        float gridSize = 20f;
+        shapeRenderer.setColor(0.9f, 0.9f, 0.9f, 1f);
 
-        float left = camera.position.x - camera.viewportWidth / 2f;
-        float right = camera.position.x + camera.viewportWidth / 2f;
-        float top = camera.position.y + camera.viewportHeight / 2f;
-        float bottom = camera.position.y - camera.viewportHeight / 2f;
+        float gridSize = 50f;
+        float worldWidth = gameFacade.getGameWorld().getWorldWidth();
+        float worldHeight = gameFacade.getGameWorld().getWorldHeight();
 
-        for (float x = (float) Math.floor(left / gridSize) * gridSize; x <= right; x += gridSize) {
-            shapeRenderer.line(x, bottom, x, top);
+        for (float x = 0; x <= worldWidth; x += gridSize) {
+            shapeRenderer.rectLine(x, 0, x, worldHeight, 1);
         }
 
-        for (float y = (float) Math.floor(bottom / gridSize) * gridSize; y <= top; y += gridSize) {
-            shapeRenderer.line(left, y, right, y);
+        for (float y = 0; y <= worldHeight; y += gridSize) {
+            shapeRenderer.rectLine(0, y, worldWidth, y, 1);
         }
     }
 }
