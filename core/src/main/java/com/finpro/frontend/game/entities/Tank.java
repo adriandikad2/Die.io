@@ -7,9 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Tank extends Entity {
-    private float speed;
-    private float health;
-    private float maxHealth;
+    protected float speed;
+    protected float health;
+    protected float maxHealth;
     private List<Barrel> barrels;
     private float barrelCooldown;
     protected float currentCooldown;
@@ -142,6 +142,36 @@ public class Tank extends Entity {
             this.length = length;
             this.width = width;
         }
+    }
+
+    protected void drawHealthBar(ShapeRenderer shapeRenderer) {
+        float healthPercent = health / maxHealth;
+
+        float barWidth = radius * 2f;
+        float barHeight = 4f;
+        float barX = position.x - barWidth / 2;
+        float barY = position.y + radius + 10f;
+
+        // Background
+        shapeRenderer.setColor(0.3f, 0.1f, 0.1f, 0.8f);
+        shapeRenderer.rect(barX, barY, barWidth, barHeight);
+
+        // Health portion
+        if (healthPercent > 0.5f) {
+            shapeRenderer.setColor(0.2f, 0.8f, 0.2f, 1f);
+        } else if (healthPercent > 0.25f) {
+            shapeRenderer.setColor(0.9f, 0.9f, 0.2f, 1f);
+        } else {
+            shapeRenderer.setColor(0.9f, 0.2f, 0.2f, 1f);
+        }
+        shapeRenderer.rect(barX, barY, barWidth * healthPercent, barHeight);
+
+        // Border
+        shapeRenderer. setColor(1f, 1f, 1f, 1f);
+        shapeRenderer. rectLine(barX, barY, barX + barWidth, barY, 1);
+        shapeRenderer.rectLine(barX, barY + barHeight, barX + barWidth, barY + barHeight, 1);
+        shapeRenderer.rectLine(barX, barY, barX, barY + barHeight, 1);
+        shapeRenderer.rectLine(barX + barWidth, barY, barX + barWidth, barY + barHeight, 1);
     }
 
     // Method to get barrel end position for shooting

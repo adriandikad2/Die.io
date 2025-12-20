@@ -1,6 +1,7 @@
 package com.finpro.frontend.game.entities;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 
 public class EnemyTank extends Tank {
@@ -11,8 +12,9 @@ public class EnemyTank extends Tank {
     private float stateTimer;
     private Vector2 wanderTarget;
     private float worldWidth, worldHeight;
+    private java.util.Random random;
 
-    prublic enum EnemyAIState {
+    public enum EnemyAIState {
         IDLE,
         WANDERING,
         ATTACKING
@@ -25,6 +27,7 @@ public class EnemyTank extends Tank {
         this.currentState = EnemyAIState.IDLE;
         this.stateTimer = 0;
         this.wanderTarget = new Vector2(x, y);
+        this.random = new java.util. Random();
 
         addBarrel(15f, 0,0, 20f, 4f);
 
@@ -39,6 +42,47 @@ public class EnemyTank extends Tank {
         if (target != null) {
             updateAI(deltaTime);
         }
+    }
+
+    @Override
+    public void render(ShapeRenderer shapeRenderer) {
+        // Call parent render (draw tank body and barrels)
+        super.render(shapeRenderer);
+
+        // Draw health bar above the tank
+        drawHealthBar(shapeRenderer);
+
+        // Draw state indicator (optional - shows AI state)
+        drawStateIndicator(shapeRenderer);
+    }
+
+    private void drawStateIndicator(ShapeRenderer shapeRenderer) {
+        // Draw small colored circle above health bar to indicate state
+        float indicatorRadius = 3f;
+        float indicatorX = getPosition().x;
+        float indicatorY = getPosition().y + getRadius() + 18f;
+
+        Color stateColor;
+        switch (currentState) {
+            case IDLE:
+                stateColor = Color.GRAY;  // Gray for idle
+                break;
+            case WANDERING:
+                stateColor = Color.BLUE;  // Blue for wandering
+                break;
+            case ATTACKING:
+                stateColor = Color.ORANGE;  // Orange for attacking
+                break;
+            default:
+                stateColor = Color.WHITE;
+        }
+
+        shapeRenderer.setColor(stateColor);
+        shapeRenderer.circle(indicatorX, indicatorY, indicatorRadius);
+
+        // Border
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.circle(indicatorX, indicatorY, indicatorRadius, 8);
     }
 
     private void updateAI(float deltaTime) {
@@ -131,12 +175,5 @@ public class EnemyTank extends Tank {
 
     public EnemyAIState getCurrentState() {
         return currentState;
-    }
-
-    private java.util.Random random = new java.util.Random();
-
-    private void setSpeed(float speed) {
-        // This requires Tank class to have a speed setter
-        // For now, we can modify Tank. java or use reflection
     }
 }
