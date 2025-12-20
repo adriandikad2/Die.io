@@ -95,36 +95,37 @@ public class GameWorld {
     }
 
     public void updateGameLogic(float deltaTime) {
-        for (Entity entity : entities) {
+        for (Entity entity :  entities) {
             entity.update(deltaTime);
 
             if (entity instanceof EnemyTank enemy) {
-                if (enemy.getCurrentState() == EnemyTank.EnemyAIState.ATTACKING && enemy.canShoot()) {
+                if (enemy. getCurrentState() == EnemyTank.EnemyAIState.ATTACKING && enemy.canShoot()) {
                     createBulletFromEntity(enemy);
                     enemy.resetCooldown();
                 }
             }
         }
 
-        for (int i = bullets.size() - 1; i >= 0; i--) {
+        for (int i = bullets. size() - 1; i >= 0; i--) {
             Bullet bullet = bullets.get(i);
             bullet.update(deltaTime);
 
             if (bullet.isExpired() ||
-                bullet.getPosition().x < 0 || bullet.getPosition().x > worldWidth ||
+                bullet. getPosition().x < 0 || bullet.getPosition().x > worldWidth ||
                 bullet.getPosition().y < 0 || bullet.getPosition().y > worldHeight) {
                 bullets.remove(i);
                 continue;
             }
 
-            for (int j = entities.size() - 1; j >= 0; j--) {
+            for (int j = entities. size() - 1; j >= 0; j--) {
                 Entity entity = entities.get(j);
 
+                // Bullet hits shape (SUDAH ADA sebelumnya)
                 if (entity instanceof Shape) {
                     Shape shape = (Shape) entity;
 
                     if (CollisionDetector.checkCollision(bullet, entity)) {
-                        shape.takeDamage(25);
+                        shape.takeDamage(bullet.getDamage());  // ← UBAH: Pakai bullet.getDamage()
 
                         createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 10f, Color.YELLOW);
                         bullets.remove(i);
@@ -142,23 +143,24 @@ public class GameWorld {
 
                 if (entity instanceof PlayerTank && entity == player) {
                     if (CollisionDetector.checkCollision(bullet, entity)) {
-                        player.setCurrentHealth(player.getHealth() - 10);  // Damage from enemy
+                        player.setCurrentHealth(player.getHealth() - bullet.getDamage());
                         createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 8f, Color.RED);
                         bullets.remove(i);
                         break;
                     }
                 }
 
-                if (entity instanceof EnemyTank enemy) {
+                if (entity instanceof EnemyTank) {
                     if (CollisionDetector.checkCollision(bullet, entity)) {
-                        enemy.setCurrentHealth(enemy.getHealth() - 25);  // Damage to enemy
+                        EnemyTank enemy = (EnemyTank) entity;
+                        enemy.setCurrentHealth(enemy.getHealth() - bullet.getDamage());
                         createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 8f, Color.ORANGE);
                         bullets.remove(i);
 
                         // Remove enemy if dead
                         if (enemy.getHealth() <= 0) {
                             createExplosionEffect(enemy.getPosition().x, enemy.getPosition().y, enemy.getRadius() * 2, Color.RED);
-                            entities. remove(j);
+                            entities.remove(j);
                             player.gainExperience(100);  // Reward for killing enemy
                         }
                         break;
