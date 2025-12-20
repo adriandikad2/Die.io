@@ -195,7 +195,10 @@ public class GameWorld {
                 }
 
                 if (entity instanceof PlayerTank && entity == player) {
-                    if (CollisionDetector.checkCollision(bullet, entity)) {
+                    // Prevent player from being damaged by their own bullets
+                    if (bullet.getOwner() == Bullet.BulletOwner.PLAYER) {
+                        // ignore friendly bullet
+                    } else if (CollisionDetector.checkCollision(bullet, entity)) {
                         player.setCurrentHealth(player.getHealth() - bullet.getDamage());
                         createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 8f, Color.RED);
                         bullets.remove(i);
@@ -204,7 +207,10 @@ public class GameWorld {
                 }
 
                 if (entity instanceof EnemyTank) {
-                    if (CollisionDetector.checkCollision(bullet, entity)) {
+                    // Prevent enemies from being damaged by enemy bullets (friendly fire)
+                    if (bullet.getOwner() == Bullet.BulletOwner.ENEMY) {
+                        // ignore
+                    } else if (CollisionDetector.checkCollision(bullet, entity)) {
                         EnemyTank enemy = (EnemyTank) entity;
                         enemy.setCurrentHealth(enemy.getHealth() - bullet.getDamage());
                         createExplosionEffect(bullet.getPosition().x, bullet.getPosition().y, 8f, Color.ORANGE);
@@ -438,9 +444,7 @@ public class GameWorld {
         }
 
         if (newBullets != null) {
-            for (Bullet bullet : newBullets) {
-                // Bullets from ProjectilePatterns already have PLAYER owner by default
-            }
+            // Bullets from ProjectilePatterns already have PLAYER owner by default
             bullets.addAll(newBullets);
         }
     }
@@ -469,10 +473,18 @@ public class GameWorld {
     // NEW SETTERS
     public void setFont(BitmapFont font) {
         this.font = font;
+        // Forward font to UI immediately so UI.render can use it (upgrade texts)
+        if (this.ui != null) {
+            this.ui.setFont(font);
+        }
     }
 
     public void setSpriteBatch(SpriteBatch spriteBatch) {
         this.spriteBatch = spriteBatch;
+        // Forward sprite batch to UI immediately so UI.render can draw text
+        if (this.ui != null) {
+            this.ui.setSpriteBatch(spriteBatch);
+        }
     }
 
     public float getWorldWidth() { return worldWidth; }

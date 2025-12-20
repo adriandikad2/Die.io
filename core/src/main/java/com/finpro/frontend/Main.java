@@ -84,31 +84,39 @@ public class Main extends ApplicationAdapter {
         gameFacade.render(shapeRenderer);
         shapeRenderer.end();
 
-        // Render text (for Game Over state)
-        spriteBatch.setProjectionMatrix(camera.combined);
-        spriteBatch.begin();
-        gameFacade.getGameWorld().renderText();
-        spriteBatch.end();
+    // Render text (for Game Over state) in world coordinates
+    spriteBatch.setProjectionMatrix(camera.combined);
+    spriteBatch.begin();
+    gameFacade.getGameWorld().renderText();
+    spriteBatch.end();
 
-        camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+    // Render vignette and UI using a dedicated screen-space projection so overlay coordinates
+    // match input coordinates and appear centered regardless of world camera.
+    float screenWidth = Gdx.graphics.getWidth();
+    float screenHeight = Gdx.graphics.getHeight();
+    com.badlogic.gdx.math.Matrix4 screenProjection = new com.badlogic.gdx.math.Matrix4();
+    screenProjection.setToOrtho2D(0, 0, screenWidth, screenHeight);
 
-        spriteBatch.setProjectionMatrix(camera.combined);
-        spriteBatch.begin();
-        renderVignette();
-        spriteBatch.end();
+    // Vignette (sprite batch) in screen space
+    spriteBatch.setProjectionMatrix(screenProjection);
+    spriteBatch.begin();
+    renderVignette();
+    spriteBatch.end();
 
-        // Render UI (shapes) - using screen coordinates
-        shapeRenderer.setProjectionMatrix(camera.combined);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        gameFacade.getGameWorld().getUI().render(shapeRenderer);
-        shapeRenderer.end();
+    // UI shapes in screen space
+    shapeRenderer.setProjectionMatrix(screenProjection);
+    shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+    gameFacade.getGameWorld().getUI().render(shapeRenderer);
+    shapeRenderer.end();
 
-        // Render UI text (numbers) - using screen coordinates
-        spriteBatch.begin();
-        gameFacade.getGameWorld().getUI().setFont(font);
-        gameFacade.getGameWorld().getUI().setSpriteBatch(spriteBatch);
-        gameFacade.getGameWorld().getUI().renderText();
-        spriteBatch.end();
+    // UI text in screen space
+    spriteBatch.setProjectionMatrix(screenProjection);
+    spriteBatch.begin();
+    // Ensure UI has font and batch set (GameWorld.setFont forwards these too)
+    gameFacade.getGameWorld().getUI().setFont(font);
+    gameFacade.getGameWorld().getUI().setSpriteBatch(spriteBatch);
+    gameFacade.getGameWorld().getUI().renderText();
+    spriteBatch.end();
 
         // Switch back to world coordinates
         updateCamera();
@@ -157,6 +165,12 @@ public class Main extends ApplicationAdapter {
     }
 
     private void handleInput() {
+        // If upgrade selection UI is pending, only process UI input - block gameplay input
+        if (gameFacade.getGameWorld() != null && gameFacade.getGameWorld().getPlayer() != null
+                && gameFacade.getGameWorld().getPlayer().isUpgradeSelectionPending()) {
+            // Don't process movement/shooting while upgrade selection is active
+            return;
+        }
         // Check if game is over or paused - block input
         com.finpro.frontend.game.states.GameState currentState =
             gameFacade.getGameWorld().getGameStateController().getCurrentState();
@@ -166,22 +180,20 @@ public class Main extends ApplicationAdapter {
             return;
         }
 
-        // Handle mouse input for movement and shooting
+        // Handle mouse input for movement and shooting: allow holding to continuously shoot.
         if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
-            if (! mousePressed) {
-                gameFacade.shoot();
-                mousePressed = true;
-            }
+            // Call shoot every frame while button is held; Tank cooldown controls actual fire rate.
+            gameFacade.shoot();
+            mousePressed = true;
         } else {
             mousePressed = false;
         }
 
-        // Handle mouse position for aiming
-        float mouseX = Gdx.input.getX();
-        float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
+    // Handle mouse position for aiming
+    float mouseX = Gdx.input.getX();
 
-        // Convert screen coordinates to world coordinates using the camera
-        com.badlogic.gdx.math.Vector3 mousePos = new com.badlogic.gdx.math.Vector3(mouseX, Gdx.input.getY(), 0);
+    // Convert screen coordinates to world coordinates using the camera
+    com.badlogic.gdx.math.Vector3 mousePos = new com.badlogic.gdx.math.Vector3(mouseX, Gdx.input.getY(), 0);
         camera.unproject(mousePos);
         Vector2 worldMouse = new Vector2(mousePos.x, mousePos.y);
 
