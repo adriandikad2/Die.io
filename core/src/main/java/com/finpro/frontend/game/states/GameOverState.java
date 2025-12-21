@@ -8,6 +8,9 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.finpro.frontend.game.GameWorld;
+import com.finpro.frontend.game.entities.PlayerTank;
+import com.finpro.frontend.network.LeaderboardClient;
+import com.finpro.frontend.network.NetworkManager;
 
 public class GameOverState implements GameState {
     private GameWorld gameWorld;
@@ -15,10 +18,12 @@ public class GameOverState implements GameState {
     private float finalScore;
     private int finalLevel;
     private GlyphLayout layout;  // Center Text
+    private LeaderboardClient leaderboardClient;
 
     public GameOverState(GameWorld gameWorld) {
         this.gameWorld = gameWorld;
         this.layout = new GlyphLayout();
+        this.leaderboardClient = new LeaderboardClient(gameWorld.getNetworkManager());
     }
 
     @Override
@@ -34,8 +39,31 @@ public class GameOverState implements GameState {
         System.out.println("=================================");
 
         timeInState = 0;
-    finalScore = gameWorld.getPlayer().getScore();
+        finalScore = gameWorld.getPlayer().getScore();
         finalLevel = (int) gameWorld.getPlayer().getLevel();
+        
+        // Submit score to leaderboard
+        submitScoreToLeaderboard();
+    }
+    
+    private void submitScoreToLeaderboard() {
+        PlayerTank player = gameWorld.getPlayer();
+        leaderboardClient.submitScore(player, player.getName(), new NetworkManager.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(String result) {
+                System.out.println("Score submitted successfully: " + result);
+            }
+
+            @Override
+            public void handleAsyncHttpResponse(String result) {
+                System.out.println("Score submission confirmed: " + result);
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                System.err.println("Failed to submit score to leaderboard: " + t.getMessage());
+            }
+        });
     }
 
     @Override

@@ -31,6 +31,7 @@ public class GameWorld {
     private ShapePool shapePool;
     private EnemyPool enemyPool;
     private UI ui;
+    private com.finpro.frontend.network.NetworkManager networkManager;
 
     public GameWorld(float worldWidth, float worldHeight) {
         this.worldWidth = worldWidth;
@@ -51,6 +52,9 @@ public class GameWorld {
 
         createInitialShapes();
 
+        // Initialize NetworkManager
+        this.networkManager = new com.finpro.frontend.network.NetworkManager();
+        
         this.gameStateController = new GameStateController(this);
 
         // Initialize UI
@@ -383,6 +387,11 @@ public class GameWorld {
         // Reset UI with new player
         this.ui = new UI(player);
 
+        // Ensure NetworkManager is initialized (should already be initialized in constructor)
+        if (this.networkManager == null) {
+            this.networkManager = new com.finpro.frontend.network.NetworkManager();
+        }
+
         createInitialShapes();
     }
 
@@ -494,6 +503,10 @@ public class GameWorld {
         if (this.ui != null) {
             this.ui.setSpriteBatch(spriteBatch);
         }
+    }
+    
+    public com.finpro.frontend.network.NetworkManager getNetworkManager() {
+        return networkManager;
     }
 
     public float getWorldWidth() { return worldWidth; }

@@ -1,6 +1,7 @@
 package com.finpro.frontend.network;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Net;
 import com.finpro.frontend.game.entities.PlayerTank;
 
 public class NetworkManager {
@@ -33,8 +34,8 @@ public class NetworkManager {
         // Send player position, rotation, health, etc to other players
         if (isConnected) {
             // In a real implementation, this would serialize and send data
-            String data = "POS:" + player.getPosition().x + "," + player.getPosition().y + 
-                         ":ROT:" + player.getRotation() + 
+            String data = "POS:" + player.getPosition().x + "," + player.getPosition().y +
+                         ":ROT:" + player.getRotation() +
                          ":HEALTH:" + player.getHealth();
             Gdx.app.log("NetworkManager", "Sending update: " + data);
         }
@@ -51,5 +52,42 @@ public class NetworkManager {
     
     public boolean isServer() {
         return isServer;
+    }
+    
+    /**
+     * Interface for handling HTTP response callbacks
+     */
+    public interface HttpResponseListener {
+        void handleHttpResponse(String result);
+        void handleAsyncHttpResponse(String result);
+        void failed(Throwable t);
+    }
+    
+    /**
+     * Sends an HTTP request
+     */
+    public void sendHttpRequest(Net.HttpRequest request, HttpResponseListener listener) {
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse httpResponse) {
+                int statusCode = httpResponse.getStatus().getStatusCode();
+                if (statusCode == 200) {
+                    listener.handleHttpResponse(httpResponse.getResultAsString());
+                    listener.handleAsyncHttpResponse(httpResponse.getResultAsString());
+                } else {
+                    listener.failed(new Exception("HTTP request failed with status: " + statusCode));
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                listener.failed(t);
+            }
+            
+            @Override
+            public void cancelled() {
+                listener.failed(new Exception("HTTP request was cancelled"));
+            }
+        });
     }
 }

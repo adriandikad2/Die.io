@@ -1,4 +1,65 @@
-# Diep.io Recreation in LibGDX
+# Diep.io Recreation in LibGDX with Backend Leaderboard
+
+This is a recreation of the popular game Diep.io built using LibGDX with additional backend functionality to save player scores to a leaderboard.
+
+## Features
+
+### Game Features
+- Tank movement with WASD controls and mouse aiming
+- Shooting mechanics with different projectile patterns based on tank type
+- Shape consumption for experience points and level progression
+- Enemy AI tanks that chase and shoot at the player
+- Visual effects for explosions and impacts
+- Upgrade system with multiple tank classes (Basic, Flank Guard, Trapper, Smasher, Assassin, Destroyer)
+- Smooth camera following player tank
+- Object pooling for performance optimization
+
+### Design Patterns Implemented
+1. **Game Loop Pattern** - Core game loop handles input, updates, and rendering
+2. **Singleton Pattern** - For game state management
+3. **Factory Method Pattern** - For creating different types of tanks and entities
+4. **Object Pool Pattern** - Efficient management of bullets, shapes, and enemy tanks with enemy respawn cooldown system
+5. **Template Pattern** - Common behavior in game entities with specific implementations
+6. **Facade Pattern** - Simplified interface to complex subsystems
+
+### Backend Features
+- REST API for saving player scores
+- Leaderboard functionality with top 10 scores
+- Database persistence using H2 (development) or PostgreSQL (production)
+- Score tracking including XP, level, and tank type
+
+## Backend API Endpoints
+
+- `POST /api/leaderboard/score` - Save a player's score
+- `GET /api/leaderboard/top10` - Get top 10 scores by points
+- `GET /api/leaderboard/top10bylevel` - Get top 10 players by level
+- `GET /api/leaderboard/all` - Get all scores
+
+## Running the Game
+
+### Running the Backend
+1. Navigate to the backend directory: `cd backend`
+2. Run the backend: `./gradlew bootRun` (Linux/Mac) or `gradlew.bat bootRun` (Windows)
+3. The backend will start on port 80 and the H2 console will be available at `/h2-console`
+
+### Running the Game
+1. Navigate to the project root directory
+2. Build the project: `./gradlew lwjgl3:run` (Linux/Mac) or `gradlew.bat lwjgl3:run` (Windows)
+
+## Project Structure
+
+- `core/` - Main game logic and entities
+- `lwjgl3/` - Desktop launcher using LWJGL3
+- `backend/` - Spring Boot backend for leaderboard functionality
+ - `model/` - Data models for leaderboard entries
+  - `repository/` - JPA repositories
+  - `service/` - Business logic services
+  - `controller/` - REST API controllers
+
+## How the Backend Integrates with the Game
+
+The backend provides REST endpoints that the game can call to save player scores. When a player's game ends, the game client sends a request to the backend with the player's final score, level, XP, and other relevant data. This data is stored in the database and can be retrieved to display leaderboards.
+
 
 This project is a recreation of the popular game [Diep.io](https://diep.io/) built using the LibGDX framework. The game features tank battles in a 2D arena where players control tanks, shoot shapes, gain experience, level up, and upgrade their tanks.
 
