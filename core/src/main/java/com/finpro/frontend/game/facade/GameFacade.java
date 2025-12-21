@@ -57,26 +57,11 @@ public class GameFacade {
             gameWorld.handleInput(mouseX, mouseY);
         }
     }
-    
+
     public void handleUIInput() {
         if (gameStateManager.getState() == GameStateManager.GameState.PLAYING) {
             // Handle UI input in the game world
             gameWorld.handleUIInput();
-        }
-    }
-
-    public void move(float moveX, float moveY) {
-        if (gameWorld != null && gameWorld.getPlayer() != null) {
-            PlayerTank player = gameWorld.getPlayer();
-            Vector2 direction = new Vector2(moveX, moveY);
-
-            // Normalize direction if diagonal movement
-            if (direction.len() > 0) {
-                direction.nor();
-            }
-
-            // Move player
-            player.move(direction, com.badlogic.gdx.Gdx.graphics.getDeltaTime());
         }
     }
 

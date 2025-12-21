@@ -50,6 +50,11 @@ public class PlayingState implements GameState {
     }
 
     @Override
+    public void dispose() {
+        //
+    }
+
+    @Override
     public void exit() {
         System.out.println("Exiting Playing State");
     }

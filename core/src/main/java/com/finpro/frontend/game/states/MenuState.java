@@ -258,6 +258,13 @@ public class MenuState implements GameState {
         }
     }
 
+    @Override
+    public void dispose() {
+        // Nothing to dispose specifically for menu state currently
+        // If we allocated resources here in future, release them now.
+        exit();
+    }
+
     // Commit current name to the player and start the game
     private void commitNameAndStart() {
         if (gameWorld != null && gameWorld.getPlayer() != null) {
