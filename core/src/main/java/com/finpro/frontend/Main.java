@@ -76,6 +76,10 @@ public class Main extends Game {
     public void render() {
         float deltaTime = Gdx.graphics.getDeltaTime();
 
+        if (playerTank != gameFacade.getGameWorld().getPlayer()) {
+            playerTank = gameFacade. getGameWorld().getPlayer();
+        }
+
         // Handle input
         handleInput(deltaTime);
 

@@ -30,8 +30,8 @@ public class EnemyTank extends Tank {
         this.random = new java.util.Random();
 
         addBarrel(15f, 0,0, 20f, 4f);
-
         setSpeed(60f);
+        setBarrelCooldown(1.5f);
     }
 
     @Override

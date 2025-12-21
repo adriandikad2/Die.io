@@ -90,7 +90,7 @@ public class GameWorld {
         }
 
         // Create initial enemies at corners of the map (away from center where player starts)
-        int numEnemies = 10;
+        int numEnemies = 5;
         for (int i = 0; i < numEnemies; i++) {
             EnemyTank enemy = null;
 
@@ -226,16 +226,6 @@ public class GameWorld {
                             entities.remove(j);
                             enemyPool.release(enemy);
 
-                            // Check if we can spawn a new enemy based on respawn cooldown
-                            if (enemyPool.isRespawnReady()) {
-                                // Add a new enemy to maintain the population - spawn at random shape away from player
-                                EnemyTank newEnemy = enemyPool.acquireAtRandomShape(getShapes(), player.getPosition().x, player.getPosition().y);
-                                if (newEnemy != null) {
-                                    newEnemy.setTarget(player);
-                                    entities.add(newEnemy);
-                                }
-                            }
-
                             player.gainExperience(100); // Reward for killing enemy
                             // Also increment score for enemy kill
                             player.addScore(100);
@@ -257,7 +247,7 @@ public class GameWorld {
 
         // Periodically spawn enemies if population is low and cooldown is ready
         // This helps maintain enemy population over time
-        if (enemyPool.isRespawnReady() && enemyPool.getActiveCount() < 5) { // Maintain at least 5 enemies
+        if (enemyPool.isRespawnReady() && enemyPool.getActiveCount() < 3) {
             spawnEnemyIfPossible();
         }
     }

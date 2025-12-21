@@ -20,8 +20,9 @@ public class MenuState implements GameState {
     private GlyphLayout layout = new GlyphLayout();
     // In-game text input support
     private InputAdapter inputProcessor;
-    private boolean inputFocused = false;
+    private boolean inputFocused = true;
     private StringBuilder nameBuilder = new StringBuilder(playerName);
+    private boolean wasTouched = false;
 
     public MenuState(GameWorld gameWorld) {
         this.gameWorld = gameWorld;
@@ -36,6 +37,8 @@ public class MenuState implements GameState {
                 nameBuilder = new StringBuilder(playerName);
             }
         }
+
+        inputFocused = true;
 
         // Install input processor to capture typed characters while in menu
         inputProcessor = new InputAdapter() {
@@ -78,8 +81,10 @@ public class MenuState implements GameState {
 
     @Override
     public void update(float deltaTime) {
-        // Handle mouse click input for the input box and Play button
-        if (Gdx.input.isTouched()) {
+        boolean isTouched = Gdx.input.isTouched();
+
+        if (! isTouched && wasTouched) {
+            // Mouse/touch was just released (click event)
             float touchX = Gdx.input.getX();
             float touchY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
@@ -91,49 +96,32 @@ public class MenuState implements GameState {
             float panelX = (screenW - panelW) / 2f;
             float panelY = (screenH - panelH) / 2f - 40f;
 
-            // Input box
+            // Input box bounds
             float inputW = panelW - 120f;
             float inputH = 56f;
             float inputX = panelX + (panelW - inputW) / 2f;
             float inputY = panelY + panelH - 80f;
 
-            // Play button
+            // Play button bounds
             float buttonW = Math.min(360f, panelW - 120f);
             float buttonH = 72f;
             float buttonX = panelX + (panelW - buttonW) / 2f;
             float buttonY = panelY + 24f;
 
-            if (touchX >= inputX && touchX <= inputX + inputW && touchY >= inputY && touchY <= inputY + inputH) {
-                // Focus the in-game input box so typed keys are captured
+            if (touchX >= inputX && touchX <= inputX + inputW &&
+                touchY >= inputY && touchY <= inputY + inputH) {
                 inputFocused = true;
-                // ensure current nameBuilder matches playerName
-                if (nameBuilder == null) nameBuilder = new StringBuilder(playerName == null ? "" : playerName);
-                else {
-                    nameBuilder.setLength(0);
-                    if (playerName != null) nameBuilder.append(playerName);
-                }
+                System.out.println("Input box focused");
             }
 
-            if (touchX >= buttonX && touchX <= buttonX + buttonW && touchY >= buttonY && touchY <= buttonY + buttonH) {
-                // Set player name and switch to playing state
-                if (gameWorld != null && gameWorld.getPlayer() != null) {
-                    gameWorld.getPlayer().setName(playerName);
-                }
-                gameWorld.getGameStateController().changeState(GameStateType.PLAYING);
+            if (touchX >= buttonX && touchX <= buttonX + buttonW &&
+                touchY >= buttonY && touchY <= buttonY + buttonH) {
+                System.out.println("Play button clicked!");
+                commitNameAndStart();
             }
         }
 
-        // Also allow pressing Enter to start, or Esc to quit
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            if (gameWorld != null && gameWorld.getPlayer() != null) {
-                gameWorld.getPlayer().setName(playerName);
-            }
-            gameWorld.getGameStateController().changeState(GameStateType.PLAYING);
-        }
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            Gdx.app.exit();
-        }
+        wasTouched = isTouched;
     }
 
     @Override
@@ -141,46 +129,62 @@ public class MenuState implements GameState {
         float screenW = Gdx.graphics.getWidth();
         float screenH = Gdx.graphics.getHeight();
 
-        // Dim background slightly
+        // Dim background
         shapeRenderer.setColor(0f, 0f, 0f, 0.6f);
         shapeRenderer.rect(0, 0, screenW, screenH);
 
-        // Big title at top center
-        // (title is drawn in renderText with SpriteBatch/BitmapFont so here we only reserve space)
-
-        // Centered input panel (transparent rectangle to group controls)
+        // Centered input panel
         float panelW = Math.min(800f, screenW * 0.7f);
         float panelH = 220f;
         float panelX = (screenW - panelW) / 2f;
-        float panelY = (screenH - panelH) / 2f - 40f; // nudge a bit lower to leave title space
+        float panelY = (screenH - panelH) / 2f - 40f;
 
         shapeRenderer.setColor(0.12f, 0.12f, 0.13f, 0.9f);
         shapeRenderer.rect(panelX, panelY, panelW, panelH);
 
-        // Input box (wider, centered inside panel)
+        // Input box
         float inputW = panelW - 120f;
         float inputH = 56f;
         float inputX = panelX + (panelW - inputW) / 2f;
         float inputY = panelY + panelH - 80f;
 
-        // Input background
-        shapeRenderer.setColor(0.95f, 0.95f, 0.95f, 1f);
+        // Input background (with focus indicator)
+        if (inputFocused) {
+            shapeRenderer.setColor(1f, 1f, 1f, 1f);  // Bright white when focused
+        } else {
+            shapeRenderer.setColor(0.95f, 0.95f, 0.95f, 1f);
+        }
         shapeRenderer.rect(inputX, inputY, inputW, inputH);
-        // Input border
-        shapeRenderer.setColor(0.2f, 0.2f, 0.25f, 1f);
-        shapeRenderer.rectLine(inputX, inputY, inputX + inputW, inputY, 2);
-        shapeRenderer.rectLine(inputX, inputY + inputH, inputX + inputW, inputY + inputH, 2);
-        shapeRenderer.rectLine(inputX, inputY, inputX, inputY + inputH, 2);
-        shapeRenderer.rectLine(inputX + inputW, inputY, inputX + inputW, inputY + inputH, 2);
 
-        // Big Play button
+        // Input border (blue when focused)
+        if (inputFocused) {
+            shapeRenderer.setColor(0.2f, 0.6f, 1f, 1f);  // Blue border
+        } else {
+            shapeRenderer.setColor(0.2f, 0.2f, 0.25f, 1f);
+        }
+        shapeRenderer.rectLine(inputX, inputY, inputX + inputW, inputY, 3);
+        shapeRenderer.rectLine(inputX, inputY + inputH, inputX + inputW, inputY + inputH, 3);
+        shapeRenderer.rectLine(inputX, inputY, inputX, inputY + inputH, 3);
+        shapeRenderer.rectLine(inputX + inputW, inputY, inputX + inputW, inputY + inputH, 3);
+
+        // Play button
         float buttonW = Math.min(360f, panelW - 120f);
         float buttonH = 72f;
         float buttonX = panelX + (panelW - buttonW) / 2f;
         float buttonY = panelY + 24f;
 
-        // Button background (blue-ish)
-        shapeRenderer.setColor(0.07f, 0.5f, 0.75f, 1f);
+        // Hover effect
+        float mouseX = Gdx.input.getX();
+        float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
+        boolean isHovering = mouseX >= buttonX && mouseX <= buttonX + buttonW &&
+            mouseY >= buttonY && mouseY <= buttonY + buttonH;
+
+        // Button background (brighter on hover)
+        if (isHovering) {
+            shapeRenderer.setColor(0.1f, 0.6f, 0.85f, 1f);  // Brighter blue on hover
+        } else {
+            shapeRenderer.setColor(0.07f, 0.5f, 0.75f, 1f);  // Normal blue
+        }
         shapeRenderer.rect(buttonX, buttonY, buttonW, buttonH);
 
         // Button border
@@ -200,14 +204,21 @@ public class MenuState implements GameState {
         float panelX = (screenW - panelW) / 2f;
         float panelY = (screenH - panelH) / 2f - 40f;
 
-        // Big title at top center
-        String title = "DIEP.IO";
+        // Title
+        String title = "DIE.IO";
         font.setColor(Color.WHITE);
-        font.getData().setScale(3.2f);
+        font.getData().setScale(3.5f);
         layout.setText(font, title);
         float titleX = (screenW - layout.width) / 2f;
-        float titleY = screenH - 48f; // near top
+        float titleY = screenH - 60f;
         font.draw(batch, title, titleX, titleY);
+
+        // Subtitle
+        font.getData().setScale(1.2f);
+        String subtitle = "Tank Battle Royale";
+        layout.setText(font, subtitle);
+        font.setColor(Color.LIGHT_GRAY);
+        font.draw(batch, subtitle, (screenW - layout.width) / 2f, titleY - 50f);
 
         // Name text inside input
         float inputW = panelW - 120f;
@@ -216,12 +227,23 @@ public class MenuState implements GameState {
         float inputY = panelY + panelH - 80f;
 
         font.getData().setScale(1.6f);
-        String displayName = playerName == null || playerName.isEmpty() ? "(click to type)" : playerName;
+        String displayName = playerName == null || playerName.isEmpty() ? "Enter your name..." : playerName;
         layout.setText(font, displayName);
-        // vertically center text inside input box
         float textY = inputY + (inputH + layout.height) / 2f;
-        font.setColor(Color.DARK_GRAY);
+
+        if (playerName == null || playerName.isEmpty()) {
+            font.setColor(Color.GRAY);  // Placeholder color
+        } else {
+            font.setColor(Color.DARK_GRAY);
+        }
         font.draw(batch, displayName, inputX + 18f, textY);
+
+        if (inputFocused && ((System.currentTimeMillis() / 500) % 2 == 0)) {
+            String cursor = "|";
+            layout.setText(font, playerName + cursor);
+            font.setColor(Color.BLACK);
+            font.draw(batch, cursor, inputX + 18f + layout.width - 10f, textY);
+        }
 
         // Play button label
         float buttonW = Math.min(360f, panelW - 120f);
@@ -229,22 +251,21 @@ public class MenuState implements GameState {
         float buttonX = panelX + (panelW - buttonW) / 2f;
         float buttonY = panelY + 24f;
 
-        font.getData().setScale(2f);
-        String play = "PLAY";
+        font.getData().setScale(2.2f);
+        String play = "PLAY GAME";
         layout.setText(font, play);
         float playX = buttonX + (buttonW - layout.width) / 2f;
         float playY = buttonY + (buttonH + layout.height) / 2f;
         font.setColor(Color.WHITE);
         font.draw(batch, play, playX, playY);
 
-        // Small instruction
-        font.getData().setScale(0.9f);
-        String instr = "Press Enter to start";
+        // Instructions
+        font.getData().setScale(1f);
+        String instr = "Click button or press Enter to start";
         layout.setText(font, instr);
         font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch, instr, buttonX + (buttonW - layout.width) / 2f, buttonY - 12f);
+        font.draw(batch, instr, (screenW - layout.width) / 2f, buttonY - 16f);
 
-        // reset scale to 1 to avoid impacting other UI
         font.getData().setScale(1f);
     }
 
