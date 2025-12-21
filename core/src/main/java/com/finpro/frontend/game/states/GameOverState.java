@@ -26,15 +26,15 @@ public class GameOverState implements GameState {
         System.out.println("=================================");
         System.out.println("        GAME OVER!");
         System.out.println("=================================");
-        System.out.println("Final Score: " + gameWorld.getPlayer().getExperience());
-        System.out.println("Final Level: " + (int)gameWorld.getPlayer().getLevel());
+    System.out.println("Final Score: " + gameWorld.getPlayer().getScore());
+    System.out.println("Final Level: " + (int)gameWorld.getPlayer().getLevel());
         System.out.println("=================================");
         System.out.println("Press R to Restart");
         System.out.println("Press ESC to Quit");
         System.out.println("=================================");
 
         timeInState = 0;
-        finalScore = gameWorld.getPlayer().getExperience();
+    finalScore = gameWorld.getPlayer().getScore();
         finalLevel = (int) gameWorld.getPlayer().getLevel();
     }
 

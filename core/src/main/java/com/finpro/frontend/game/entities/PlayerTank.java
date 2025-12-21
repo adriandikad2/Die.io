@@ -11,6 +11,10 @@ public class PlayerTank extends Tank {
     private float healthUpgrade;
     private float damageUpgrade;
     private float bulletSpeedUpgrade;
+    // Player score (separate from experience)
+    private int score;
+    // Player display name
+    private String name;
     
     // Base bullet damage
     private float baseDamage;
@@ -38,6 +42,8 @@ public class PlayerTank extends Tank {
         
         this.level = 1;
         this.experience = 0;
+    this.score = 0;
+    this.name = "Player";
         this.experienceToNextLevel = 100;
         this.speedUpgrade = 0;
         this.healthUpgrade = 0;
@@ -122,6 +128,23 @@ public class PlayerTank extends Tank {
         bulletSpeedUpgrade++;
         // Reduce cooldown for faster fire rate
         setBarrelCooldown(Math.max(0.05f, getBarrelCooldown() - 0.02f)); // Minimum 0.05 seconds between shots
+    }
+
+    // Score management
+    public void addScore(int points) {
+        this.score += points;
+    }
+
+    public int getScore() {
+        return this.score;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getName() {
+        return this.name;
     }
     
     @Override

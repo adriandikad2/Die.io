@@ -11,11 +11,11 @@ public class UI {
     private PlayerTank player;
     private BitmapFont font;
     private SpriteBatch spriteBatch;
-    // Positions for upgrade labels (calculated during ShapeRenderer pass, drawn during SpriteBatch pass)
-    private float upgradeTitleX, upgradeTitleY;
-    private float upgradeLabel1X, upgradeLabel1Y;
-    private float upgradeLabel2X, upgradeLabel2Y;
-    private float upgradeLabel3X, upgradeLabel3Y;
+    // Vertical positions for upgrade labels (calculated during ShapeRenderer pass, drawn during SpriteBatch pass)
+    private float upgradeTitleY;
+    private float upgradeLabel1Y;
+    private float upgradeLabel2Y;
+    private float upgradeLabel3Y;
 
     public UI(PlayerTank player) {
         this.player = player;
@@ -30,6 +30,23 @@ public class UI {
     }
 
     public void render(ShapeRenderer shapeRenderer) {
+        // Draw score box in top-left (screen-space)
+    float screenHeight = Gdx.graphics.getHeight();
+        float scoreBoxX = 10;
+        float scoreBoxHeight = 30;
+        float scoreBoxWidth = 140;
+        float scoreBoxY = screenHeight - scoreBoxHeight - 10; // 10 px from top
+
+        // Background for score
+        shapeRenderer.setColor(0f, 0f, 0f, 0.6f);
+        shapeRenderer.rect(scoreBoxX, scoreBoxY, scoreBoxWidth, scoreBoxHeight);
+        // Border
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.rectLine(scoreBoxX, scoreBoxY, scoreBoxX + scoreBoxWidth, scoreBoxY, 2);
+        shapeRenderer.rectLine(scoreBoxX, scoreBoxY + scoreBoxHeight, scoreBoxX + scoreBoxWidth, scoreBoxY + scoreBoxHeight, 2);
+        shapeRenderer.rectLine(scoreBoxX, scoreBoxY, scoreBoxX, scoreBoxY + scoreBoxHeight, 2);
+        shapeRenderer.rectLine(scoreBoxX + scoreBoxWidth, scoreBoxY, scoreBoxX + scoreBoxWidth, scoreBoxY + scoreBoxHeight, 2);
+
         // Render health bar
         renderHealthBar(shapeRenderer);
 
@@ -48,6 +65,22 @@ public class UI {
     public void renderText() {
         if (font == null || spriteBatch == null) return;
 
+    // Draw current score in top-left (inside the box drawn in render())
+    float screenHeight = Gdx.graphics.getHeight();
+    String scoreText = "Score: " + player.getScore();
+        font.setColor(Color.WHITE);
+        font.getData().setScale(1.0f);
+        // Vertical-center the text inside the score box drawn in render()
+        float scoreBoxX = 10f;
+        float scoreBoxHeight = 30f;
+        float scoreBoxWidth = 140f;
+        float scoreBoxY = screenHeight - scoreBoxHeight - 10f; // matches render()
+        com.badlogic.gdx.graphics.g2d.GlyphLayout layout = new com.badlogic.gdx.graphics.g2d.GlyphLayout();
+        layout.setText(font, scoreText);
+        float scoreTextX = scoreBoxX + 8f; // small left padding
+        float scoreTextY = scoreBoxY + (scoreBoxHeight + layout.height) / 2f;
+        font.draw(spriteBatch, scoreText, scoreTextX, scoreTextY);
+
         // Render health text
         renderHealthText();
 
@@ -60,38 +93,67 @@ public class UI {
         // Render upgrade selection text if pending (labels drawn here using sprite batch)
         if (player.isUpgradeSelectionPending()) {
             font.setColor(Color.WHITE);
+            // Title (larger)
             font.getData().setScale(1.4f);
-            // Title
-            font.draw(spriteBatch, "SELECT AN UPGRADE", upgradeTitleX, upgradeTitleY);
+            String title = "SELECT AN UPGRADE";
+            com.badlogic.gdx.graphics.g2d.GlyphLayout titleLayout = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, title);
+            float titleX = Gdx.graphics.getWidth() / 2f - titleLayout.width / 2f;
+            font.draw(spriteBatch, title, titleX, upgradeTitleY);
 
-            // Option labels (slightly smaller)
+            // Option labels (slightly smaller) - center them inside the colored buttons
             font.getData().setScale(1.0f);
-            font.draw(spriteBatch, "Health Upgrade", upgradeLabel1X, upgradeLabel1Y);
-            font.draw(spriteBatch, "Damage Upgrade", upgradeLabel2X, upgradeLabel2Y);
-            font.draw(spriteBatch, "Speed Upgrade", upgradeLabel3X, upgradeLabel3Y);
+            String s1 = "Health Upgrade";
+            String s2 = "Damage Upgrade";
+            String s3 = "Speed Upgrade";
+            com.badlogic.gdx.graphics.g2d.GlyphLayout l1 = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, s1);
+            com.badlogic.gdx.graphics.g2d.GlyphLayout l2 = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, s2);
+            com.badlogic.gdx.graphics.g2d.GlyphLayout l3 = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, s3);
+
+            float optionWidth = 200f; // must match renderUpgradeSelection optionWidth
+            float startX = Gdx.graphics.getWidth() / 2f - optionWidth / 2f;
+
+            float label1X = startX + optionWidth / 2f - l1.width / 2f;
+            float label2X = startX + optionWidth / 2f - l2.width / 2f;
+            float label3X = startX + optionWidth / 2f - l3.width / 2f;
+
+            font.draw(spriteBatch, s1, label1X, upgradeLabel1Y);
+            font.draw(spriteBatch, s2, label2X, upgradeLabel2Y);
+            font.draw(spriteBatch, s3, label3X, upgradeLabel3Y);
         }
     }
     
     private void renderUpgradeSelection(ShapeRenderer shapeRenderer) {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
-        
-        // Draw a semi-transparent overlay
-        shapeRenderer.setColor(new Color(0, 0, 0, 0.7f));
-        shapeRenderer.rect(0, 0, screenWidth, screenHeight);
-        
-    // Draw title background (text will be drawn in sprite batch pass)
-    shapeRenderer.setColor(Color.WHITE);
-    // store title position for sprite batch pass
-    upgradeTitleX = screenWidth/2 - 80;
-    upgradeTitleY = screenHeight/2 + 100;
-        
-        // Draw upgrade options
+        // Render a centered popup panel (not a full-screen overlay)
         float optionWidth = 200;
         float optionHeight = 50;
         float spacing = 20;
-        float startX = screenWidth/2 - optionWidth/2;
-        float startY = screenHeight/2 + 20;
+        float padding = 20;
+
+        float panelWidth = optionWidth + padding * 2;
+        float panelHeight = 3 * optionHeight + 2 * spacing + 80; // extra for title area
+        float panelX = screenWidth / 2 - panelWidth / 2;
+        float panelY = screenHeight / 2 - panelHeight / 2;
+
+        // Draw popup background (semi-transparent dark box)
+        shapeRenderer.setColor(new Color(0f, 0f, 0f, 0.85f));
+        shapeRenderer.rect(panelX, panelY, panelWidth, panelHeight);
+
+        // Border for popup
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.rectLine(panelX, panelY, panelX + panelWidth, panelY, 2);
+        shapeRenderer.rectLine(panelX, panelY + panelHeight, panelX + panelWidth, panelY + panelHeight, 2);
+        shapeRenderer.rectLine(panelX, panelY, panelX, panelY + panelHeight, 2);
+        shapeRenderer.rectLine(panelX + panelWidth, panelY, panelX + panelWidth, panelY + panelHeight, 2);
+
+    // store title vertical position for sprite batch pass (title is centered in renderText())
+    upgradeTitleY = panelY + panelHeight - 24; // a bit below the top edge of the panel
+
+        // Draw upgrade options inside the popup
+        float startX = screenWidth / 2 - optionWidth / 2;
+        // place the first option beneath the title area inside the panel
+        float startY = panelY + panelHeight - 60;
         
         // Option 1: Health
         shapeRenderer.setColor(Color.RED);
@@ -101,8 +163,7 @@ public class UI {
         shapeRenderer.rectLine(startX, startY, startX + optionWidth, startY, 2);
         shapeRenderer.rectLine(startX, startY - optionHeight, startX, startY, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - optionHeight, startX + optionWidth, startY, 2);
-    // Store label position for Health option (draw later in spriteBatch pass)
-    upgradeLabel1X = startX + 10;
+    // Store label vertical position for Health option (draw later in spriteBatch pass)
     upgradeLabel1Y = startY - 20;
         
         // Option 2: Damage
@@ -113,8 +174,7 @@ public class UI {
         shapeRenderer.rectLine(startX, startY - optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
         shapeRenderer.rectLine(startX, startY - 2*optionHeight - spacing, startX, startY - optionHeight - spacing, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - 2*optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
-    // Store label position for Damage option
-    upgradeLabel2X = startX + 10;
+    // Store label vertical position for Damage option
     upgradeLabel2Y = startY - optionHeight - spacing - 20;
         
         // Option 3: Speed
@@ -125,17 +185,10 @@ public class UI {
         shapeRenderer.rectLine(startX, startY - 2*optionHeight - 2*spacing, startX + optionWidth, startY - 2*optionHeight - 2*spacing, 2);
         shapeRenderer.rectLine(startX, startY - 3*optionHeight - 2*spacing, startX, startY - 2*optionHeight - 2*spacing, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - 3*optionHeight - 2*spacing, startX + optionWidth, startY - 2*optionHeight - 2*spacing, 2);
-        // Store label position for Speed option
-        upgradeLabel3X = startX + 10;
+        // Store label vertical position for Speed option
         upgradeLabel3Y = startY - 2*optionHeight - 2*spacing - 20;
     }
     
-    // Helper method kept for compatibility; actual text drawing for upgrade UI
-    // is performed in renderText() to avoid mixing ShapeRenderer.begin() and
-    // SpriteBatch.begin() calls.
-    private void drawText(ShapeRenderer shapeRenderer, String text, float x, float y) {
-        // Intentionally left blank. Use font + spriteBatch in renderText().
-    }
     
 
     private void renderHealthBar(ShapeRenderer shapeRenderer) {
@@ -289,13 +342,18 @@ public class UI {
                 
                 float screenWidth = Gdx.graphics.getWidth();
                 float screenHeight = Gdx.graphics.getHeight();
-                
-                float optionWidth = 200;
-                float optionHeight = 50;
-                float spacing = 20;
-                float startX = screenWidth/2 - optionWidth/2;
-                float startY = screenHeight/2 + 20;
-                
+                // Use the same layout calculations as renderUpgradeSelection() so hitboxes match drawn buttons
+                float optionWidth = 200f;
+                float optionHeight = 50f;
+                float spacing = 20f;
+                // padding not needed here; only panelHeight / panelY are used for hit testing
+                float panelHeight = 3 * optionHeight + 2 * spacing + 80f; // extra for title area
+                float panelY = screenHeight / 2f - panelHeight / 2f;
+
+                float startX = screenWidth / 2f - optionWidth / 2f;
+                // place the first option beneath the title area inside the panel (same as render)
+                float startY = panelY + panelHeight - 60f;
+
                 // Check if click is on Health option (first option)
                 if (touchX >= startX && touchX <= startX + optionWidth &&
                     touchY >= startY - optionHeight && touchY <= startY) {
@@ -303,12 +361,12 @@ public class UI {
                 }
                 // Check if click is on Damage option (second option)
                 else if (touchX >= startX && touchX <= startX + optionWidth &&
-                         touchY >= startY - 2*optionHeight - spacing && touchY <= startY - optionHeight - spacing) {
+                         touchY >= startY - 2 * optionHeight - spacing && touchY <= startY - optionHeight - spacing) {
                     player.selectUpgrade(1); // Damage
                 }
                 // Check if click is on Speed option (third option)
                 else if (touchX >= startX && touchX <= startX + optionWidth &&
-                         touchY >= startY - 3*optionHeight - 2*spacing && touchY <= startY - 2*optionHeight - 2*spacing) {
+                         touchY >= startY - 3 * optionHeight - 2 * spacing && touchY <= startY - 2 * optionHeight - 2 * spacing) {
                     player.selectUpgrade(2); // Speed
                 }
             }

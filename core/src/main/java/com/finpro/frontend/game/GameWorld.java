@@ -188,6 +188,8 @@ public class GameWorld {
 
                             float points = calculateShapePoints(shape);
                             player.gainExperience(points);
+                            // Also increment score (showed to user)
+                            player.addScore((int) points);
                         }
 
                         break;
@@ -235,6 +237,8 @@ public class GameWorld {
                             }
                             
                             player.gainExperience(100); // Reward for killing enemy
+                            // Also increment score for enemy kill
+                            player.addScore(100);
                         }
                         break;
                     }

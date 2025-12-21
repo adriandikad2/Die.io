@@ -17,11 +17,13 @@ public class GameStateController {
         this.gameWorld = gameWorld;
         this.states = new HashMap<>();
 
-        states.put(GameStateType.PLAYING, new PlayingState(gameWorld));
+    states.put(GameStateType.MENU, new MenuState(gameWorld));
+    states.put(GameStateType.PLAYING, new PlayingState(gameWorld));
         states.put(GameStateType.GAME_OVER, new GameOverState(gameWorld));
         states.put(GameStateType.PAUSED, new PausedState(gameWorld));
 
-        currentState = states.get(GameStateType.PLAYING);
+    // Start the game in the Menu state so player can enter name / press Play
+    currentState = states.get(GameStateType.MENU);
         currentState.enter();
     }
 

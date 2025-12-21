@@ -14,7 +14,9 @@ import com.finpro.frontend.game.GameWorld;
 import com.finpro.frontend.game.UI;
 import com.finpro.frontend.game.facade.GameFacade;
 import com.finpro.frontend.game.states.GameOverState;
+import com.finpro.frontend.game.states.MenuState;
 import com.finpro.frontend.game.states.PausedState;
+import com.finpro.frontend.game.states.PlayingState;
 
 public class Main extends ApplicationAdapter {
     private ShapeRenderer shapeRenderer;
@@ -102,21 +104,39 @@ public class Main extends ApplicationAdapter {
     spriteBatch.begin();
     renderVignette();
     spriteBatch.end();
+    // If the GameStateController is showing the Menu, render it in screen-space
+    com.finpro.frontend.game.states.GameState currentState = gameFacade.getGameWorld().getGameStateController().getCurrentState();
+    if (currentState instanceof MenuState) {
+        // Menu shapes
+        shapeRenderer.setProjectionMatrix(screenProjection);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        gameFacade.getGameWorld().getGameStateController().render(shapeRenderer);
+        shapeRenderer.end();
 
-    // UI shapes in screen space
-    shapeRenderer.setProjectionMatrix(screenProjection);
-    shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-    gameFacade.getGameWorld().getUI().render(shapeRenderer);
-    shapeRenderer.end();
+        // Menu text
+        spriteBatch.setProjectionMatrix(screenProjection);
+        spriteBatch.begin();
+        gameFacade.getGameWorld().getGameStateController().renderText(spriteBatch, font);
+        spriteBatch.end();
+    }
 
-    // UI text in screen space
-    spriteBatch.setProjectionMatrix(screenProjection);
-    spriteBatch.begin();
-    // Ensure UI has font and batch set (GameWorld.setFont forwards these too)
-    gameFacade.getGameWorld().getUI().setFont(font);
-    gameFacade.getGameWorld().getUI().setSpriteBatch(spriteBatch);
-    gameFacade.getGameWorld().getUI().renderText();
-    spriteBatch.end();
+    // Render UI only when in PLAYING state
+    if (currentState instanceof PlayingState) {
+        // UI shapes in screen space
+        shapeRenderer.setProjectionMatrix(screenProjection);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        gameFacade.getGameWorld().getUI().render(shapeRenderer);
+        shapeRenderer.end();
+
+        // UI text in screen space
+        spriteBatch.setProjectionMatrix(screenProjection);
+        spriteBatch.begin();
+        // Ensure UI has font and batch set (GameWorld.setFont forwards these too)
+        gameFacade.getGameWorld().getUI().setFont(font);
+        gameFacade.getGameWorld().getUI().setSpriteBatch(spriteBatch);
+        gameFacade.getGameWorld().getUI().renderText();
+        spriteBatch.end();
+    }
 
         // Switch back to world coordinates
         updateCamera();
@@ -171,12 +191,12 @@ public class Main extends ApplicationAdapter {
             // Don't process movement/shooting while upgrade selection is active
             return;
         }
-        // Check if game is over or paused - block input
+        // Only process gameplay input when the current state is PLAYING
         com.finpro.frontend.game.states.GameState currentState =
             gameFacade.getGameWorld().getGameStateController().getCurrentState();
 
-        if (currentState instanceof GameOverState || currentState instanceof PausedState) {
-            // Don't process movement/shooting input during Game Over or Paused
+        if (!(currentState instanceof PlayingState)) {
+            // Not in playing state (menu, paused, game over) -> don't process gameplay input
             return;
         }
 
