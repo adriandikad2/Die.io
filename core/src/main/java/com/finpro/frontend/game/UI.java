@@ -29,13 +29,20 @@ public class UI {
         this.spriteBatch = spriteBatch;
     }
 
+    private float getUIScale() {
+        float screenWidth = Gdx.graphics.getWidth();
+        float baseWidth = 1920f;  // Reference resolution (1080p)
+        return screenWidth / baseWidth;
+    }
+
     public void render(ShapeRenderer shapeRenderer) {
-        // Draw score box in top-left (screen-space)
-    float screenHeight = Gdx.graphics.getHeight();
-        float scoreBoxX = 10;
-        float scoreBoxHeight = 30;
-        float scoreBoxWidth = 140;
-        float scoreBoxY = screenHeight - scoreBoxHeight - 10; // 10 px from top
+        float scale = getUIScale();
+        float screenHeight = Gdx.graphics.getHeight();
+
+        float scoreBoxX = 15 * scale;
+        float scoreBoxWidth = 200 * scale;
+        float scoreBoxHeight = 45 * scale;
+        float scoreBoxY = screenHeight - scoreBoxHeight - (15 * scale);
 
         // Background for score
         shapeRenderer.setColor(0f, 0f, 0f, 0.6f);
@@ -55,7 +62,7 @@ public class UI {
 
         // Render experience bar
         renderExperienceBar(shapeRenderer);
-        
+
         // Render upgrade selection if pending
         if (player.isUpgradeSelectionPending()) {
             renderUpgradeSelection(shapeRenderer);
@@ -65,18 +72,24 @@ public class UI {
     public void renderText() {
         if (font == null || spriteBatch == null) return;
 
-    // Draw current score in top-left (inside the box drawn in render())
-    float screenHeight = Gdx.graphics.getHeight();
-    String scoreText = "Score: " + player.getScore();
+        // Draw current score in top-left (inside the box drawn in render())
+        float scale = getUIScale();
+        float screenHeight = Gdx.graphics.getHeight();
+        String scoreText = "Score: " + player.getScore();
         font.setColor(Color.WHITE);
-        font.getData().setScale(1.0f);
+        font.getData().setScale(1.4f * scale);
+
         // Vertical-center the text inside the score box drawn in render()
-        float scoreBoxX = 10f;
-        float scoreBoxHeight = 30f;
-        float scoreBoxWidth = 140f;
-        float scoreBoxY = screenHeight - scoreBoxHeight - 10f; // matches render()
+        float scoreBoxX = 15 * scale;
+        float scoreBoxWidth = 200 * scale;
+        float scoreBoxHeight = 45 * scale;
+        float scoreBoxY = screenHeight - scoreBoxHeight - (15 * scale);
         com.badlogic.gdx.graphics.g2d.GlyphLayout layout = new com.badlogic.gdx.graphics.g2d.GlyphLayout();
         layout.setText(font, scoreText);
+
+        float textX = scoreBoxX + (12 * scale);  // Left padding
+        float textY = scoreBoxY + (scoreBoxHeight / 2f) + (layout.height / 2f) - (font.getDescent() * 0.5f);
+
         float scoreTextX = scoreBoxX + 8f; // small left padding
         float scoreTextY = scoreBoxY + (scoreBoxHeight + layout.height) / 2f;
         font.draw(spriteBatch, scoreText, scoreTextX, scoreTextY);
@@ -89,27 +102,29 @@ public class UI {
 
         // Render experience text
         renderExperienceText();
-        
+
         // Render upgrade selection text if pending (labels drawn here using sprite batch)
         if (player.isUpgradeSelectionPending()) {
             font.setColor(Color.WHITE);
+
             // Title (larger)
-            font.getData().setScale(1.4f);
+            font.getData().setScale(2.5f * scale);  // Increased from 1.4f
             String title = "SELECT AN UPGRADE";
             com.badlogic.gdx.graphics.g2d.GlyphLayout titleLayout = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, title);
             float titleX = Gdx.graphics.getWidth() / 2f - titleLayout.width / 2f;
             font.draw(spriteBatch, title, titleX, upgradeTitleY);
 
             // Option labels (slightly smaller) - center them inside the colored buttons
-            font.getData().setScale(1.0f);
+            font.getData().setScale(1.6f * scale);
             String s1 = "Health Upgrade";
             String s2 = "Damage Upgrade";
             String s3 = "Speed Upgrade";
+
             com.badlogic.gdx.graphics.g2d.GlyphLayout l1 = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, s1);
             com.badlogic.gdx.graphics.g2d.GlyphLayout l2 = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, s2);
             com.badlogic.gdx.graphics.g2d.GlyphLayout l3 = new com.badlogic.gdx.graphics.g2d.GlyphLayout(font, s3);
 
-            float optionWidth = 200f; // must match renderUpgradeSelection optionWidth
+            float optionWidth = 350 * scale;
             float startX = Gdx.graphics.getWidth() / 2f - optionWidth / 2f;
 
             float label1X = startX + optionWidth / 2f - l1.width / 2f;
@@ -121,18 +136,22 @@ public class UI {
             font.draw(spriteBatch, s3, label3X, upgradeLabel3Y);
         }
     }
-    
+
     private void renderUpgradeSelection(ShapeRenderer shapeRenderer) {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
+
+        float scale = getUIScale();
+
         // Render a centered popup panel (not a full-screen overlay)
-        float optionWidth = 200;
-        float optionHeight = 50;
-        float spacing = 20;
-        float padding = 20;
+
+        float optionWidth = 350 * scale;
+        float optionHeight = 80 * scale;
+        float spacing = 30 * scale;
+        float padding = 40 * scale;
 
         float panelWidth = optionWidth + padding * 2;
-        float panelHeight = 3 * optionHeight + 2 * spacing + 80; // extra for title area
+        float panelHeight = 3 * optionHeight + 2 * spacing + (150 * scale);
         float panelX = screenWidth / 2 - panelWidth / 2;
         float panelY = screenHeight / 2 - panelHeight / 2;
 
@@ -147,14 +166,13 @@ public class UI {
         shapeRenderer.rectLine(panelX, panelY, panelX, panelY + panelHeight, 2);
         shapeRenderer.rectLine(panelX + panelWidth, panelY, panelX + panelWidth, panelY + panelHeight, 2);
 
-    // store title vertical position for sprite batch pass (title is centered in renderText())
-    upgradeTitleY = panelY + panelHeight - 24; // a bit below the top edge of the panel
+        // store title vertical position for sprite batch pass (title is centered in renderText())
+        upgradeTitleY = panelY + panelHeight - (45 * scale); // a bit below the top edge of the panel
 
         // Draw upgrade options inside the popup
         float startX = screenWidth / 2 - optionWidth / 2;
-        // place the first option beneath the title area inside the panel
-        float startY = panelY + panelHeight - 60;
-        
+        float startY = panelY + panelHeight - (110 * scale);
+
         // Option 1: Health
         shapeRenderer.setColor(Color.RED);
         shapeRenderer.rect(startX, startY - optionHeight, optionWidth, optionHeight);
@@ -163,9 +181,10 @@ public class UI {
         shapeRenderer.rectLine(startX, startY, startX + optionWidth, startY, 2);
         shapeRenderer.rectLine(startX, startY - optionHeight, startX, startY, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - optionHeight, startX + optionWidth, startY, 2);
-    // Store label vertical position for Health option (draw later in spriteBatch pass)
-    upgradeLabel1Y = startY - 20;
-        
+
+        // Store label vertical position for Health option (draw later in spriteBatch pass)
+        upgradeLabel1Y = startY - 20;
+
         // Option 2: Damage
         shapeRenderer.setColor(Color.YELLOW);
         shapeRenderer.rect(startX, startY - 2*optionHeight - spacing, optionWidth, optionHeight);
@@ -174,9 +193,10 @@ public class UI {
         shapeRenderer.rectLine(startX, startY - optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
         shapeRenderer.rectLine(startX, startY - 2*optionHeight - spacing, startX, startY - optionHeight - spacing, 2);
         shapeRenderer.rectLine(startX + optionWidth, startY - 2*optionHeight - spacing, startX + optionWidth, startY - optionHeight - spacing, 2);
-    // Store label vertical position for Damage option
-    upgradeLabel2Y = startY - optionHeight - spacing - 20;
-        
+
+        // Store label vertical position for Damage option
+        upgradeLabel2Y = startY - optionHeight - spacing - 20;
+
         // Option 3: Speed
         shapeRenderer.setColor(Color.BLUE);
         shapeRenderer.rect(startX, startY - 3*optionHeight - 2*spacing, optionWidth, optionHeight);
@@ -188,14 +208,16 @@ public class UI {
         // Store label vertical position for Speed option
         upgradeLabel3Y = startY - 2*optionHeight - 2*spacing - 20;
     }
-    
-    
+
+
 
     private void renderHealthBar(ShapeRenderer shapeRenderer) {
-        float barWidth = 200;
-        float barHeight = 20;
-        float x = 10;
-        float y = 30;
+        float scale = getUIScale();
+
+        float barWidth = 300 * scale;
+        float barHeight = 28 * scale;
+        float x = 10 * scale;
+        float y = 30 * scale;
 
         // Background
         shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 0.9f);
@@ -215,16 +237,19 @@ public class UI {
     }
 
     private void renderHealthText() {
-        float x = 10;
-        float y = 30;
-        float barHeight = 20;
+        float scale = getUIScale();
+
+        float x = 10 * scale;
+        float y = 30 * scale;
+        float barWidth = 300 * scale;
+        float barHeight = 28 * scale;
 
         int currentHealth = (int) player.getHealth();
         int maxHealth = (int) player.getMaxHealth();
         String healthText = currentHealth + " / " + maxHealth;
 
         font.setColor(Color.WHITE);
-        font.getData().setScale(1.2f);
+        font.getData().setScale(1.5f * scale);
 
         // Center text in health bar
         com.badlogic.gdx.graphics.g2d.GlyphLayout layout = new com.badlogic.gdx.graphics.g2d.GlyphLayout();
@@ -236,9 +261,11 @@ public class UI {
     }
 
     private void renderLevelBox(ShapeRenderer shapeRenderer) {
-        float boxSize = 40;
-        float x = 10;
-        float y = 60;
+        float scale = getUIScale();
+
+        float boxSize = 60 * scale;
+        float x = 10 * scale;
+        float y = 68 * scale;
 
         // Level box background
         shapeRenderer.setColor(0.1f, 0.1f, 0.3f, 0.9f);
@@ -253,15 +280,17 @@ public class UI {
     }
 
     private void renderLevelText() {
-        float boxSize = 40;
-        float x = 10;
-        float y = 60;
+        float scale = getUIScale();
+
+        float boxSize = 60 * scale;
+        float x = 10 * scale;
+        float y = 68 * scale;
 
         int level = (int) player.getLevel();
         String levelText = String.valueOf(level);
 
         font.setColor(Color.CYAN);
-        font.getData().setScale(2f);  // Big number
+        font.getData().setScale(2.5f * scale);  // Big number
 
         com.badlogic.gdx.graphics.g2d.GlyphLayout layout = new com.badlogic.gdx.graphics.g2d.GlyphLayout();
         layout.setText(font, levelText);
@@ -272,10 +301,12 @@ public class UI {
     }
 
     private void renderExperienceBar(ShapeRenderer shapeRenderer) {
-        float barWidth = 160;
-        float barHeight = 20;
-        float x = 60;  // Next to level box
-        float y = 60;
+        float scale = getUIScale();
+
+        float barWidth = 230 * scale;
+        float barHeight = 28 * scale;
+        float x = (10 + 60 + 10) * scale;
+        float y = 68 * scale;
 
         // Background
         shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 0.9f);
@@ -300,17 +331,19 @@ public class UI {
     }
 
     private void renderExperienceText() {
-        float barWidth = 160;
-        float barHeight = 20;
-        float x = 60;
-        float y = 60;
+        float scale = getUIScale();
+
+        float barWidth = 230 * scale;
+        float barHeight = 28 * scale;
+        float x = (10 + 60 + 10) * scale;
+        float y = 68 * scale;
 
         int currentExp = (int) player.getExperience();
         int expToNext = (int) player.getExperienceToNextLevel();
         String expText = currentExp + " / " + expToNext;
 
         font.setColor(Color.WHITE);
-        font.getData().setScale(1.0f);
+        font.getData().setScale(1.2f * scale);
 
         com.badlogic.gdx.graphics.g2d.GlyphLayout layout = new com.badlogic.gdx.graphics.g2d.GlyphLayout();
         layout.setText(font, expText);
@@ -323,7 +356,7 @@ public class UI {
     public PlayerTank getPlayer() {
         return player;
     }
-    
+
     public void handleInput() {
         if (player.isUpgradeSelectionPending()) {
             // Handle keyboard input for upgrade selection
@@ -334,25 +367,28 @@ public class UI {
             } else if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.NUM_3)) {
                 player.selectUpgrade(2); // Speed
             }
-            
+
             // Alternative: Handle mouse clicks on the upgrade options
             if (Gdx.input.isTouched()) {
                 float touchX = Gdx.input.getX();
                 float touchY = Gdx.graphics.getHeight() - Gdx.input.getY(); // Convert to world coordinates
-                
+
                 float screenWidth = Gdx.graphics.getWidth();
                 float screenHeight = Gdx.graphics.getHeight();
+
                 // Use the same layout calculations as renderUpgradeSelection() so hitboxes match drawn buttons
-                float optionWidth = 200f;
-                float optionHeight = 50f;
-                float spacing = 20f;
+                float scale = getUIScale();
+                float optionWidth = 350f * scale;
+                float optionHeight = 80f * scale;
+                float spacing = 30f * scale;
+
                 // padding not needed here; only panelHeight / panelY are used for hit testing
-                float panelHeight = 3 * optionHeight + 2 * spacing + 80f; // extra for title area
+                float panelHeight = 3 * optionHeight + 2 * spacing + (150f * scale);
                 float panelY = screenHeight / 2f - panelHeight / 2f;
 
                 float startX = screenWidth / 2f - optionWidth / 2f;
                 // place the first option beneath the title area inside the panel (same as render)
-                float startY = panelY + panelHeight - 60f;
+                float startY = panelY + panelHeight - (110f * scale);
 
                 // Check if click is on Health option (first option)
                 if (touchX >= startX && touchX <= startX + optionWidth &&

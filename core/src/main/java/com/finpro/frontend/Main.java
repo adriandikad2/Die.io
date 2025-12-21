@@ -16,10 +16,7 @@ import com.finpro.frontend.game.commands.*;
 import com.finpro.frontend.game.entities.PlayerTank;
 import com.finpro.frontend.game.facade.GameFacade;
 import com.finpro.frontend.game.input.InputHandler;
-import com.finpro.frontend.game.states.GameOverState;
-import com.finpro.frontend.game.states.PausedState;
-import com.finpro.frontend.game.states.PlayingState;
-import com.finpro.frontend.game.states.GameState;
+import com.finpro.frontend.game.states.*;
 
 public class Main extends Game {
     private ShapeRenderer shapeRenderer;
@@ -27,6 +24,7 @@ public class Main extends Game {
     private BitmapFont font;
     private GameFacade gameFacade;
     private OrthographicCamera camera;
+    private OrthographicCamera screenCamera;
     private boolean mousePressed = false;
 
     // Jon - MoveCommand Integration
@@ -67,9 +65,11 @@ public class Main extends Game {
 
         // Set up camera
         camera = new OrthographicCamera();
-        float viewportWidth = 800f;
-        float viewportHeight = 600f;
-        camera.setToOrtho(false, viewportWidth, viewportHeight);
+        camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+
+        // Set up screen camera
+        screenCamera = new OrthographicCamera();
+        screenCamera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
 
     @Override
@@ -77,8 +77,11 @@ public class Main extends Game {
         float deltaTime = Gdx.graphics.getDeltaTime();
 
         if (playerTank != gameFacade.getGameWorld().getPlayer()) {
-            playerTank = gameFacade. getGameWorld().getPlayer();
+            playerTank = gameFacade.getGameWorld().getPlayer();
         }
+
+        // Getting current game state
+        GameState currentState = gameFacade.getGameWorld().getGameStateController().getCurrentState();
 
         // Handle input
         handleInput(deltaTime);
@@ -89,7 +92,10 @@ public class Main extends Game {
         // Update game using facade
         gameFacade.update(deltaTime);
 
-        // No need to update UI reference since it's handled in GameWorld
+        // Update camera only during gameplay
+        if (currentState instanceof PlayingState) {
+            updateCamera();
+        }
 
         // Update camera to follow player
         updateCamera();
@@ -98,48 +104,56 @@ public class Main extends Game {
         Gdx.gl.glClearColor(0.95f, 0.95f, 0.95f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        // Render game world (shapes)
-        shapeRenderer.setProjectionMatrix(camera.combined);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        gameFacade.render(shapeRenderer);
-        shapeRenderer.end();
+        if (currentState instanceof MenuState) {
+            // ===== MENU:   Use screen camera =====
+            shapeRenderer.setProjectionMatrix(screenCamera.combined);
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            gameFacade.render(shapeRenderer);
+            shapeRenderer.end();
 
-        // Render text (for Game Over state)
-        spriteBatch.setProjectionMatrix(camera.combined);
-        spriteBatch.begin();
-        gameFacade.getGameWorld().renderText();
-        spriteBatch.end();
+            spriteBatch.setProjectionMatrix(screenCamera.combined);
+            spriteBatch.begin();
+            gameFacade.getGameWorld().renderText();
+            spriteBatch.end();
 
-    // Render vignette and UI using a dedicated screen-space projection so overlay coordinates
-    // match input coordinates and appear centered regardless of world camera.
-    float screenWidth = Gdx.graphics.getWidth();
-    float screenHeight = Gdx.graphics.getHeight();
-    com.badlogic.gdx.math.Matrix4 screenProjection = new com.badlogic.gdx.math.Matrix4();
-    screenProjection.setToOrtho2D(0, 0, screenWidth, screenHeight);
+        } else {
+            // ===== GAMEPLAY/GAME OVER/PAUSED:  Use world camera =====
+            shapeRenderer.setProjectionMatrix(camera.combined);
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            gameFacade.render(shapeRenderer);
+            shapeRenderer.end();
 
-    // Vignette (sprite batch) in screen space
-    spriteBatch.setProjectionMatrix(screenProjection);
-    spriteBatch.begin();
-    renderVignette();
-    spriteBatch.end();
+            spriteBatch.setProjectionMatrix(camera.combined);
+            spriteBatch.begin();
+            gameFacade.getGameWorld().renderText();
+            spriteBatch.end();
 
-    // UI shapes in screen space
-    shapeRenderer.setProjectionMatrix(screenProjection);
-    shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-    gameFacade.getGameWorld().getUI().render(shapeRenderer);
-    shapeRenderer.end();
+            // ===== UI OVERLAY (screen space) =====
+            float screenWidth = Gdx.graphics.getWidth();
+            float screenHeight = Gdx.graphics.getHeight();
+            com.badlogic.gdx.math.Matrix4 screenProjection = new com.badlogic.gdx.math.Matrix4();
+            screenProjection.setToOrtho2D(0, 0, screenWidth, screenHeight);
 
-    // UI text in screen space
-    spriteBatch.setProjectionMatrix(screenProjection);
-    spriteBatch.begin();
-    // Ensure UI has font and batch set (GameWorld.setFont forwards these too)
-    gameFacade.getGameWorld().getUI().setFont(font);
-    gameFacade.getGameWorld().getUI().setSpriteBatch(spriteBatch);
-    gameFacade.getGameWorld().getUI().renderText();
-    spriteBatch.end();
+            // Vignette
+            spriteBatch.setProjectionMatrix(screenProjection);
+            spriteBatch.begin();
+            renderVignette();
+            spriteBatch.end();
 
-        // Switch back to world coordinates
-        updateCamera();
+            // UI shapes
+            shapeRenderer.setProjectionMatrix(screenProjection);
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            gameFacade.getGameWorld().getUI().render(shapeRenderer);
+            shapeRenderer.end();
+
+            // UI text
+            spriteBatch.setProjectionMatrix(screenProjection);
+            spriteBatch.begin();
+            gameFacade.getGameWorld().getUI().setFont(font);
+            gameFacade.getGameWorld().getUI().setSpriteBatch(spriteBatch);
+            gameFacade.getGameWorld().getUI().renderText();
+            spriteBatch.end();
+        }
     }
 
     private void renderVignette() {
@@ -183,22 +197,24 @@ public class Main extends Game {
     }
 
     private void handleInput(float deltaTime) {
-        // If upgrade selection UI is pending, only process UI input - block gameplay input
+        GameState currentState = gameFacade.getGameWorld().getGameStateController().getCurrentState();
+
+        if (currentState instanceof MenuState) {
+            return;
+        }
+
+        // If upgrade selection pending, block input
         if (gameFacade.getGameWorld() != null && gameFacade.getGameWorld().getPlayer() != null
-                && gameFacade.getGameWorld().getPlayer().isUpgradeSelectionPending()) {
-            // Don't process movement/shooting while upgrade selection is active
+            && gameFacade.getGameWorld().getPlayer().isUpgradeSelectionPending()) {
             return;
         }
-        // Check if game is over or paused - block input
-        com.finpro.frontend.game.states.GameState currentState =
-            gameFacade.getGameWorld().getGameStateController().getCurrentState();
 
+        // Only handle input in Playing state
         if (!(currentState instanceof PlayingState)) {
-            // Not in playing state (menu, paused, game over) -> don't process gameplay input
             return;
         }
 
-        // Handle mouse input for movement and shooting
+        // Handle mouse input for shooting
         if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
             if (! mousePressed) {
                 gameFacade.shoot();
@@ -212,19 +228,20 @@ public class Main extends Game {
         float mouseX = Gdx.input.getX();
         float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
-        // Convert screen coordinates to world coordinates using the camera
+        // Convert screen to world coordinates
         com.badlogic.gdx.math.Vector3 mousePos = new com.badlogic.gdx.math.Vector3(mouseX, Gdx.input.getY(), 0);
         camera.unproject(mousePos);
         Vector2 worldMouse = new Vector2(mousePos.x, mousePos.y);
 
         gameFacade.handleInput(worldMouse.x, worldMouse.y);
 
-        // Jon - Updated Movements
+        // Movement input
         Vector2 movement = new Vector2();
         if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) movement.y += 1;
         if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) movement.y -= 1;
         if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) movement.x -= 1;
         if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) movement.x += 1;
+
         if (movement.len2() > 0) {
             movement.nor();
         }
@@ -242,6 +259,12 @@ public class Main extends Game {
 
     @Override
     public void resize(int width, int height) {
+        // World camera stays fixed
         camera.setToOrtho(false, width, height);
+        camera.update();
+
+        // Screen camera follows window size
+        screenCamera.setToOrtho(false, width, height);
+        screenCamera.update();
     }
 }

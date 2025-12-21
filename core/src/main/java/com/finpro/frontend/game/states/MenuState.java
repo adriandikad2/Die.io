@@ -44,17 +44,15 @@ public class MenuState implements GameState {
         inputProcessor = new InputAdapter() {
             @Override
             public boolean keyTyped(char character) {
-                if (!inputFocused) return false;
-                // Accept printable characters
-                if (character == '\b') {
-                    if (nameBuilder.length() > 0) nameBuilder.deleteCharAt(nameBuilder.length() - 1);
-                } else if (character == '\r' || character == '\n') {
-                    // Enter -> start
+                if (! inputFocused) return false;
+
+                if (character == '\r' || character == '\n') {
                     commitNameAndStart();
                 } else {
-                    // limit length
-                    if (nameBuilder.length() < 24 && character >= 32 && character != 127) {
-                        nameBuilder.append(character);
+                    if (character >= 32 && character != 127) {
+                        if (nameBuilder.length() < 24) {
+                            nameBuilder.append(character);
+                        }
                     }
                 }
                 playerName = nameBuilder.toString();
@@ -63,19 +61,26 @@ public class MenuState implements GameState {
 
             @Override
             public boolean keyDown(int keycode) {
-                if (!inputFocused) return false;
+                if (! inputFocused) return false;
+
+                // ✅ Handle backspace ONLY here
                 if (keycode == Input.Keys.BACKSPACE) {
-                    if (nameBuilder.length() > 0) nameBuilder.deleteCharAt(nameBuilder.length() - 1);
-                    playerName = nameBuilder.toString();
+                    if (nameBuilder.length() > 0) {
+                        nameBuilder.deleteCharAt(nameBuilder.length() - 1);
+                        playerName = nameBuilder.toString();
+                    }
                     return true;
                 }
+
                 if (keycode == Input.Keys.ENTER) {
                     commitNameAndStart();
                     return true;
                 }
+
                 return false;
             }
-        };
+    };
+
         Gdx.input.setInputProcessor(inputProcessor);
     }
 
@@ -207,18 +212,18 @@ public class MenuState implements GameState {
         // Title
         String title = "DIE.IO";
         font.setColor(Color.WHITE);
-        font.getData().setScale(3.5f);
+        font.getData().setScale(5.5f);
         layout.setText(font, title);
         float titleX = (screenW - layout.width) / 2f;
-        float titleY = screenH - 60f;
+        float titleY = screenH - 80f;
         font.draw(batch, title, titleX, titleY);
 
         // Subtitle
-        font.getData().setScale(1.2f);
+        font.getData().setScale(1.8f);
         String subtitle = "Tank Battle Royale";
         layout.setText(font, subtitle);
         font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch, subtitle, (screenW - layout.width) / 2f, titleY - 50f);
+        font.draw(batch, subtitle, (screenW - layout.width) / 2f, titleY - 90f);
 
         // Name text inside input
         float inputW = panelW - 120f;
@@ -240,9 +245,16 @@ public class MenuState implements GameState {
 
         if (inputFocused && ((System.currentTimeMillis() / 500) % 2 == 0)) {
             String cursor = "|";
-            layout.setText(font, playerName + cursor);
+
+            if (playerName != null && ! playerName.isEmpty()) {
+                layout.setText(font, playerName);  // ← Measure ONLY playerName
+            } else {
+                layout.width = 0;  // No text = cursor at start
+            }
+
             font.setColor(Color.BLACK);
-            font.draw(batch, cursor, inputX + 18f + layout.width - 10f, textY);
+            float cursorX = inputX + 18f + layout.width;
+            font.draw(batch, cursor, cursorX, textY);
         }
 
         // Play button label

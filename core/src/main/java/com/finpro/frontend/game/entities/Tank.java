@@ -81,6 +81,12 @@ public class Tank extends Entity {
     }
 
     @Override
+    public void setPosition(float x, float y) {
+        super.setPosition(x, y);
+        this.targetPosition.set(x, y);
+    }
+
+    @Override
     public void render(ShapeRenderer shapeRenderer) {
         // Render tank body
         shapeRenderer.setColor(color);
@@ -252,20 +258,20 @@ public class Tank extends Entity {
     public void setBarrelCooldown(float cooldown) {
         this.barrelCooldown = cooldown;
     }
-    
+
     protected void setRadius(float radius) {
         this.radius = radius;
     }
-    
+
     // Getters and setters for target position
     protected Vector2 getTargetPosition() {
         return targetPosition;
     }
-    
+
     protected void setTargetPosition(float x, float y) {
         this.targetPosition.set(x, y);
     }
-    
+
     protected void addToTargetPosition(Vector2 movement) {
         this.targetPosition.add(movement);
     }
